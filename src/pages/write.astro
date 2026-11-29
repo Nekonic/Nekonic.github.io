@@ -121,10 +121,10 @@ const metaOptions = {
     <div id="workspaceContainer" class="relative flex-1 min-h-0 flex flex-col lg:flex-row">
       <!-- Editor toolbar (JetBrains Markdown 편집기 오른쪽 위) -->
       <div class="absolute top-1 right-2 z-10 flex items-center gap-0.5">
-        <button id="imageBtn" type="button" title="이미지 추가 (붙여넣기·드래그도 가능)" class="w-7 h-6 flex items-center justify-center rounded text-text-secondary hover:bg-secondary hover:text-text-primary">
+        <button id="imageBtn" type="button" title="이미지·PDF 추가 (붙여넣기·드래그도 가능, 비공개 블록 안에 넣으면 같이 암호화)" class="w-7 h-6 flex items-center justify-center rounded text-text-secondary hover:bg-secondary hover:text-text-primary">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1"/><path d="M2.5 12l3.5-3.5 2.5 2.5 2-2 3 3"/></svg>
         </button>
-        <input type="file" id="imageInput" accept="image/*,.heic,.heif" multiple class="hidden" />
+        <input type="file" id="imageInput" accept="image/*,.heic,.heif,application/pdf,.pdf" multiple class="hidden" />
         <span class="w-px h-4 bg-border mx-1"></span>
         <button id="viewEditBtn" type="button" title="Editor Only" class="w-7 h-6 flex items-center justify-center rounded text-text-secondary hover:bg-secondary hover:text-text-primary">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M3 4h10M3 7h7M3 10h10M3 13h5"/></svg>
@@ -143,7 +143,39 @@ const metaOptions = {
 
       <!-- Editor pane -->
       <div id="editorCol" class="flex-1 min-w-0 min-h-0 flex flex-col">
-        <div class="shrink-0 h-8 flex items-center px-3 text-xs text-text-muted border-b border-borderSubtle">Markdown</div>
+        <!-- 글쓰기 도구 (선택한 글자를 감싸거나 줄 앞에 표시를 붙임. Ctrl+Z로 되돌릴 수 있음) -->
+        <div class="shrink-0 h-8 flex items-center border-b border-borderSubtle">
+        <div id="mdTools" class="flex-1 min-w-0 h-full flex items-center gap-0.5 pl-3 text-xs text-text-muted overflow-x-auto overflow-y-hidden">
+          <span class="mr-2 shrink-0">Markdown</span>
+          <button class="md-tool" type="button" data-md="h2" title="제목 2 (## )">H2</button>
+          <button class="md-tool" type="button" data-md="h3" title="제목 3 (### )">H3</button>
+          <span class="md-tool-sep"></span>
+          <button class="md-tool" type="button" data-md="bold" title="굵게 (Ctrl+B)"><b>B</b></button>
+          <button class="md-tool" type="button" data-md="italic" title="기울임 (Ctrl+I)"><i class="font-serif">I</i></button>
+          <button class="md-tool" type="button" data-md="strike" title="취소선"><s>S</s></button>
+          <button class="md-tool" type="button" data-md="code" title="인라인 코드 (Ctrl+E)">&lt;/&gt;</button>
+          <button class="md-tool" type="button" data-md="link" title="링크 (Ctrl+K) · 글자를 고르고 주소를 붙여넣어도 링크가 됩니다"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.8.8M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8"/></svg></button>
+          <span class="md-tool-sep"></span>
+          <button class="md-tool" type="button" data-md="quote" title="인용 (> )"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 4h4v4H5c0 1.3.7 2 2 2v2c-2.6 0-4-1.5-4-4.5V4zm6 0h4v4h-2c0 1.3.7 2 2 2v2c-2.6 0-4-1.5-4-4.5V4z"/></svg></button>
+          <button class="md-tool" type="button" data-md="ul" title="목록 (- ) · Enter로 다음 항목"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M6 4h8M6 8h8M6 12h8"/><circle cx="2.5" cy="4" r=".6" fill="currentColor"/><circle cx="2.5" cy="8" r=".6" fill="currentColor"/><circle cx="2.5" cy="12" r=".6" fill="currentColor"/></svg></button>
+          <button class="md-tool" type="button" data-md="ol" title="번호 목록 (1. )">1.</button>
+          <button class="md-tool" type="button" data-md="task" title="체크 목록 (- [ ] )"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 8l2 2 4-4"/></svg></button>
+          <span class="md-tool-sep"></span>
+          <button class="md-tool" type="button" data-md="codeblock" title="코드 블록 (```언어)">{'{ }'}</button>
+          <button class="md-tool" type="button" data-md="table" title="표"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2 6.5h12M2 10h12M6.5 3v10"/></svg></button>
+          <button class="md-tool" type="button" data-md="math" title="수식 블록 ($$)">∑</button>
+          <button class="md-tool" type="button" data-md="hr" title="구분선 (---)">―</button>
+          <span class="md-tool-sep"></span>
+          <button class="md-tool" type="button" data-md="details" title="접기 :::details[제목] (고른 글자를 접기 안에 넣음)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5l3 2.5-3 2.5"/><path d="M8.5 8H14M8.5 4.5H14M8.5 11.5H14" opacity=".55"/></svg><span class="ml-1">접기</span></button>
+          <button class="md-tool" type="button" data-md="callout" title="알림 상자 :::note / tip / warning / danger"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.3v3.7M8 5v.1"/></svg><span class="ml-1">알림</span></button>
+          <button class="md-tool" type="button" data-md="secret" title="비공개 블록 :::secret[제목] · 원문은 비공개 저장소에만 저장되고 글에는 잠금 카드가 나옵니다"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg><span class="ml-1">비공개</span></button>
+          <button class="md-tool hidden" type="button" data-md="share" id="mdShareBtn" title="비공개 블록 공유 링크 복사 (링크를 받은 사람만 열 수 있음)"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.8.8M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8"/></svg><span class="ml-1">공유 링크</span></button>
+          <span class="shrink-0 w-2"></span>
+        </div>
+        <span id="mdToolsPad" class="shrink-0"></span>
+        </div>
+        <!-- 도구 팝업 (알림 종류, 비공개 블록 설정) -->
+        <div id="mdPop" class="hidden fixed z-50 min-w-[12rem] p-1 rounded-md bg-secondary border border-border shadow-2xl text-xs text-text-primary"></div>
         <div class="relative flex-1 min-h-0 flex">
           <div id="lineGutter" class="font-mono w-12 shrink-0 overflow-hidden text-right pr-3 py-3 text-[13px] leading-6 text-text-faint select-none" aria-hidden="true"></div>
           <!-- 구문 색 레이어: 투명한 textarea 뒤에서 같은 글자를 색칠해 보여줌 -->
@@ -313,6 +345,26 @@ const metaOptions = {
 </BaseLayout>
 
 <style is:global>
+  /* 글쓰기 도구 */
+  .md-tool { flex-shrink: 0; height: 24px; min-width: 26px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; color: rgb(var(--rgb-fg-2)); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11.5px; white-space: nowrap; }
+  .md-tool.hidden { display: none; }
+  .md-tool:hover { background: rgb(var(--rgb-secondary)); color: rgb(var(--rgb-fg)); }
+  .md-tool:focus-visible { outline: 1px solid rgb(var(--rgb-link)); outline-offset: -1px; }
+  .md-tool > span { font-family: 'Pretendard Variable', Pretendard, sans-serif; }
+  .md-tool-sep { flex-shrink: 0; width: 1px; height: 16px; margin: 0 4px; background: rgb(var(--rgb-border)); }
+  #mdTools { scrollbar-width: thin; scrollbar-color: rgb(var(--rgb-border)) transparent; }
+  /* 오른쪽 위 보기 버튼과 겹치는 자리 비우기 (좁은 화면, 에디터만 보기) */
+  @media (max-width: 1023px) { #mdToolsPad { width: 13rem; } }
+  @media (min-width: 1024px) { .editor-only #mdToolsPad { width: 13rem; } }
+  #mdPop button { display: flex; align-items: center; gap: 8px; width: 100%; height: 26px; padding: 0 8px; border-radius: 4px; text-align: left; }
+  #mdPop button:hover, #mdPop button:focus-visible { background: rgb(53 116 240 / 0.25); outline: none; }
+  #mdPop label { display: block; margin: 6px 6px 2px; color: rgb(var(--rgb-fg-muted)); }
+  #mdPop input { width: calc(100% - 12px); margin: 0 6px; height: 26px; padding: 0 6px; border-radius: 4px; border: 1px solid rgb(var(--rgb-border)); background: rgb(var(--rgb-primary)); color: rgb(var(--rgb-fg)); }
+  #mdPop input:focus { outline: none; border-color: rgb(var(--rgb-link)); }
+  #mdPop .md-pop-ok { justify-content: center; margin: 8px 6px 4px; width: calc(100% - 12px); background: #3574f0; color: #fff; font-weight: 600; }
+  #mdPop .md-pop-ok:hover { background: #3069d9; }
+  #mdPop .md-pop-hint { margin: 4px 6px 0; color: rgb(var(--rgb-fg-faint)); line-height: 1.5; }
+  #editorHl .md-block { color: var(--c-meta); }
   /* 에디터 구문 색 레이어 (색 레이어가 준비된 뒤에만 글자를 투명하게). 색은 global.css의 --c-* / .tok-* */
   #postContent.hl-on { color: transparent; caret-color: rgb(var(--rgb-fg)); position: relative; z-index: 1; }
   #postContent.hl-on::selection { color: transparent; background: rgb(53 116 240 / 0.35); }
@@ -382,6 +434,9 @@ const metaOptions = {
   (window as any).nkTokens = nkTokens;
   import { pdfMarkdownToHtml } from '../lib/pdf-embed-html.mjs';
   import { IMG_WITH_ATTR, imgAttrClasses } from '../lib/image-attrs.mjs';
+  import { scanBlocks, toPublic, fromPublic, hasPlaceholder, placeholderNumbers } from '../lib/md-blocks.mjs';
+  import { containerExtension } from '../lib/md-blocks-marked.mjs';
+  import { slug as ghSlug } from 'github-slugger';
   import { enhancePdfs } from '../lib/pdf-embed';
   import katex from 'katex';
   import 'katex/dist/katex.min.css';
@@ -389,6 +444,10 @@ const metaOptions = {
   // 미리보기에서도 PDF를 뷰어로 보여줌 (아래 inline 스크립트가 씀)
   (window as any).nkPdf = { toHtml: pdfMarkdownToHtml, enhance: (root: ParentNode) => enhancePdfs(root, { reuse: true }) };
   (window as any).nkImg = { re: IMG_WITH_ATTR, cls: imgAttrClasses }; // 이미지 표시 문법 (글 화면과 같은 규칙)
+  // :::details·:::note·:::secret 블록 (글 화면과 같은 규칙) + 비공개 블록 나누기·글 id
+  const mk = (window as any).marked;
+  if (mk && !mk.__nkBlocks) { mk.__nkBlocks = true; mk.use({ extensions: [containerExtension({ secret: 'preview' })] }); }
+  (window as any).nkBlocks = { scan: scanBlocks, toPublic, fromPublic, hasPlaceholder, placeholderNumbers, slug: ghSlug };
   // highlight.js·토큰 규칙이 준비됐으니 에디터·미리보기를 한 번 다시 그림
   if (typeof (window as any).updatePreview === 'function') (window as any).updatePreview();
 </script>
@@ -545,10 +604,28 @@ const metaOptions = {
   function resolvePreviewImages(root) {
     var pat = localStorage.getItem('github_pat');
     if (!pat) return;
-    root.querySelectorAll('img[src^="/_private/"]').forEach(function(img) {
+    // 비공개 블록 안 PDF(/_secret/…pdf): 토큰으로 받아 blob 주소로 (받은 뒤 미리보기를 다시 그림)
+    root.querySelectorAll('.pdf-embed[data-src^="/_secret/"], .pdf-embed[data-src^="/_private/"]').forEach(function(el) {
+      var src = el.getAttribute('data-src');
+      try { src = decodeURI(src); } catch (e) {}
+      if (privateImageCache[src]) { el.setAttribute('data-src', privateImageCache[src]); el.setAttribute('data-name', src.split('/').pop()); return; }
+      if (privateImageCache[src] === null) return;
+      privateImageCache[src] = null; // 받는 중
+      var pdfRepoPath = src.indexOf('/_secret/') === 0 ? '_secrets/' + src.slice('/_secret/'.length) : PRIVATE_DIR + '/' + src.slice('/_private/'.length);
+      fetch(PRIVATE_API + encodePath(pdfRepoPath), {
+        headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github.raw' }
+      }).then(function(r) { return r.ok ? r.blob() : null; }).then(function(b) {
+        if (!b) { delete privateImageCache[src]; return; }
+        privateImageCache[src] = URL.createObjectURL(new Blob([b], { type: 'application/pdf' }));
+        updatePreview();
+      }).catch(function() { delete privateImageCache[src]; });
+    });
+    root.querySelectorAll('img[src^="/_private/"], img[src^="/_secret/"]').forEach(function(img) {
       var src = img.getAttribute('src');
+      try { src = decodeURI(src); } catch (e) {} // marked가 한글 경로를 %인코딩함
       if (privateImageCache[src]) { img.src = privateImageCache[src]; return; }
-      fetch(PRIVATE_API + encodePath(PRIVATE_DIR + '/' + src.slice('/_private/'.length)), {
+      var repoPath = src.indexOf('/_secret/') === 0 ? '_secrets/' + src.slice('/_secret/'.length) : PRIVATE_DIR + '/' + src.slice('/_private/'.length);
+      fetch(PRIVATE_API + encodePath(repoPath), {
         headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github.raw' }
       }).then(function(r) { return r.ok ? r.blob() : null; }).then(function(b) {
         if (!b) return;
@@ -592,8 +669,9 @@ const metaOptions = {
     var folder = imageFolder(postSlug.value);
     var inserts = [], paths = [];
     Array.prototype.forEach.call(files, function(file) {
-      if (!file.type.startsWith('image/')) return;
-      var fileName = sanitizeName(file.name || 'image.png');
+      var pdf = isPdfFile(file);
+      if (!file.type.startsWith('image/') && !pdf) return;
+      var fileName = sanitizeName(file.name || (pdf ? 'document.pdf' : 'image.png'));
       var publicPath = '/assets/images/posts/' + folder + '/' + fileName;
       pendingImages[publicPath] = {
         file: file,
@@ -603,7 +681,8 @@ const metaOptions = {
         edit: null      // 다시 편집할 때 복원할 도형들
       };
       paths.push(publicPath);
-      inserts.push('![](' + publicPath + ')');
+      // PDF는 제목(파일 이름)을 보여 주는 뷰어로 그려짐
+      inserts.push('![' + (pdf ? (file.name || '').replace(/\.pdf$/i, '').replace(/[\[\]]/g, '') : '') + '](' + publicPath + ')');
     });
     if (!inserts.length) return paths;
     var start = postContent.selectionStart, end = postContent.selectionEnd;
@@ -710,8 +789,12 @@ const metaOptions = {
 
   // HEIC는 다른 브라우저에서 안 보여서 편집기에 넣기 전에 WebP로 바꿉니다
   var heicConverting = 0; // 변환 중인 묶음 수 (끝나기 전에 발행하면 사진이 빠지므로 막음)
+  function isPdfFile(f) { return f.type === 'application/pdf' || /\.pdf$/i.test(f.name || ''); }
+
   async function addImageFiles(files) {
-    var list = Array.prototype.filter.call(files, function(f) { return f.type.startsWith('image/') || window.Heic.isHeic(f); });
+    var pdfs = Array.prototype.filter.call(files, isPdfFile);
+    if (pdfs.length) insertImageFiles(pdfs); // PDF는 편집 없이 바로 넣음
+    var list = Array.prototype.filter.call(files, function(f) { return !isPdfFile(f) && (f.type.startsWith('image/') || window.Heic.isHeic(f)); });
     if (list.some(window.Heic.isHeic)) {
       showAlert('HEIC 사진을 변환하는 중...', false);
       heicConverting++;
@@ -1497,7 +1580,7 @@ const metaOptions = {
     var cd = e.clipboardData;
     var items = cd && cd.files;
     if (!items || !items.length) return;
-    if (!Array.prototype.some.call(items, function(f) { return f.type.startsWith('image/') || window.Heic.isHeic(f); })) return;
+    if (!Array.prototype.some.call(items, function(f) { return f.type.startsWith('image/') || window.Heic.isHeic(f) || isPdfFile(f); })) return;
     // Excel·Word·Numbers 등은 텍스트와 함께 그림도 넣음 → 텍스트 우선 (기본 붙여넣기)
     // 단, HTML이 <img> 하나뿐이면 '이미지 복사'로 봄 (브라우저에 따라 주소가 text/plain으로 같이 옴)
     var txt = cd.getData('text/plain'), html = cd.getData('text/html') || '';
@@ -1572,6 +1655,7 @@ const metaOptions = {
     var raw = syncFrontmatter();
     hidePreviewImgEdit();
     charCount.textContent = postContent.value.length + ' characters';
+    updateShareBtn();
     updateRunLabel();
     updatePreviewHeader();
     if (metaPickers) metaPickers.forEach(function(p) { p.render(); });
@@ -1665,12 +1749,12 @@ const metaOptions = {
 
   /** 미리보기용 마크다운 변환 (줄바꿈 수는 바꾸지 않음) */
   function previewSrc(src) {
-    // 업로드 대기 중인 이미지는 blob URL로 미리보기
+    // PDF는 <img> 대신 뷰어 자리로 (한 줄 그대로라 줄 번호가 바뀌지 않음). 주소를 blob으로 바꾸기 전에 해야 .pdf로 알아봄
+    if (window.nkPdf) src = window.nkPdf.toHtml(src);
+    // 업로드 대기 중인 이미지·PDF는 blob URL로 미리보기
     Object.keys(pendingImages).forEach(function(p) { src = src.split(p).join(pendingImages[p].blobUrl); });
     // 방금 발행한 이미지는 배포가 끝날 때까지 실제 경로에 없으므로 계속 blob으로
     Object.keys(publishedImageCache).forEach(function(p) { src = src.split(p).join(publishedImageCache[p]); });
-    // PDF는 <img> 대신 뷰어 자리로 (한 줄 그대로라 줄 번호가 바뀌지 않음)
-    if (window.nkPdf) src = window.nkPdf.toHtml(src);
     // 이미지 표시 문법: ![alt](url){left|right|center invert} (기존 {: .align-left} 도 지원)
     if (!window.nkImg) return src;
     return src.replace(window.nkImg.re, function(_, alt, url, attr) {
@@ -1815,6 +1899,7 @@ const metaOptions = {
       return esc(m[1]) + '<span class="tok-com">' + m[2] + '</span>' + m[3] + '<span class="tok-kw">' + esc(m[4]) + '</span>' + esc(m[5]);
     }
     if (st.fence !== null) return codeLine(line, st.fence);
+    if (/^\s*:{3,}/.test(line)) return '<span class="md-block">' + esc(line) + '</span>'; // :::details 등 블록 줄
     if ((m = line.match(/^(#{1,6}\s)(.*)$/))) return '<span class="tok-kw">' + esc(m[1]) + mdInline(m[2]) + '</span>';
     if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) return '<span class="tok-com">' + esc(line) + '</span>';
     if ((m = line.match(/^(\s*>+\s?)(.*)$/))) return '<span class="tok-com">' + esc(m[1]) + '</span><span class="md-quote">' + mdInline(m[2]) + '</span>';
@@ -1865,6 +1950,441 @@ const metaOptions = {
       replaceRangeUndoable(ls, le, out, [ls, ls + out.length]);
     }
   });
+
+  // ---- 글쓰기 도구 (위 도구 모음 + 단축키 + 목록 이어 쓰기 + 주소 붙여넣기로 링크) ----
+  var mdPop = document.getElementById('mdPop');
+  var mdShareBtn = document.getElementById('mdShareBtn');
+
+  function lineRangeOf(a, b) {
+    var v = postContent.value;
+    var ls = v.lastIndexOf('\n', a - 1) + 1;
+    var le = v.indexOf('\n', b > a && v[b - 1] === '\n' ? b - 1 : b);
+    return [ls, le < 0 ? v.length : le];
+  }
+
+  // 고른 글자를 감쌈 (이미 감싸져 있으면 풂). 고른 게 없으면 자리 글자를 넣고 그걸 고름
+  function wrapInline(open, close, ph) {
+    var v = postContent.value, a = postContent.selectionStart, b = postContent.selectionEnd, sel = v.slice(a, b);
+    if (open === '*' && v.slice(a - 3, a) === '***' && v[a - 4] !== '*' && v.slice(b, b + 3) === '***' && v[b + 3] !== '*') {
+      replaceRangeUndoable(a - 3, b + 3, '**' + sel + '**', [a - 1, b - 1]); // ***굵은 기울임*** 에서 기울임만 끔
+      return;
+    }
+    if (open === '*' && /^\*\*[^*]/.test(sel) && /[^*]\*\*$/.test(sel) && v[a - 1] === '*' && v[a - 2] !== '*' && v[b] === '*' && v[b + 1] !== '*') {
+      replaceRangeUndoable(a - 1, b + 1, sel, [a - 1, b - 1]); // ***굵게*** 를 **…** 까지 골랐을 때 기울임만 끔
+      return;
+    }
+    var boldInItalic = open === '*' && (/^\*\*[^*]/.test(sel) || v.slice(a - 2, a) === '**');
+    if (!boldInItalic && sel.length >= open.length + close.length && sel.startsWith(open) && sel.endsWith(close)) {
+      var inner = sel.slice(open.length, sel.length - close.length);
+      replaceRangeUndoable(a, b, inner, [a, a + inner.length]);
+      return;
+    }
+    if (!boldInItalic && v.slice(a - open.length, a) === open && v.slice(b, b + close.length) === close) {
+      var s1 = a - open.length;
+      replaceRangeUndoable(s1, b + close.length, sel, [s1, s1 + sel.length]);
+      return;
+    }
+    var lead = sel.match(/^\s*/)[0], rest = sel.slice(lead.length), trail = rest.match(/\s*$/)[0];
+    var core = rest.slice(0, rest.length - trail.length) || ph; // 앞뒤 공백은 표시 밖으로 (마크다운 규칙)
+    var s0 = a + lead.length + open.length;
+    replaceRangeUndoable(a, b, lead + open + core + close + trail, [s0, s0 + core.length]);
+  }
+
+  // 줄 앞 표시 (제목·인용·목록) 켜고 끄기. 여러 줄을 고르면 줄마다
+  var LINE_MARK = /^(\s*)(?:#{1,6}\s+|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+)/;
+  function hasMark(kind, l) {
+    if (kind === 'h2') return /^##\s/.test(l);
+    if (kind === 'h3') return /^###\s/.test(l);
+    if (kind === 'quote') return /^\s*>/.test(l);
+    if (kind === 'task') return /^\s*[-*+]\s+\[[ xX]\]\s/.test(l);
+    if (kind === 'ul') return /^\s*[-*+]\s/.test(l) && !/^\s*[-*+]\s+\[[ xX]\]\s/.test(l);
+    return /^\s*\d+[.)]\s/.test(l);
+  }
+  function toggleLines(kind) {
+    var a = postContent.selectionStart, b = postContent.selectionEnd, lr = lineRangeOf(a, b);
+    var block = postContent.value.slice(lr[0], lr[1]), lines = block.split('\n');
+    var filled = lines.filter(function(l) { return l.trim(); });
+    var off = filled.length > 0 && filled.every(function(l) { return hasMark(kind, l); });
+    var n = 0;
+    var out = lines.map(function(l) {
+      if (!l.trim() && lines.length > 1) return l;
+      if (kind === 'quote') return off ? l.replace(/^(\s*)>\s?/, '$1') : '> ' + l;
+      if (off) return l.replace(LINE_MARK, '$1');
+      var indent = /^(h2|h3)$/.test(kind) ? '' : l.match(/^\s*/)[0];
+      var body = l.replace(LINE_MARK, '').replace(/^\s+/, '');
+      var mark = kind === 'h2' ? '## ' : kind === 'h3' ? '### ' : kind === 'ul' ? '- ' : kind === 'task' ? '- [ ] ' : (++n) + '. ';
+      return indent + mark + body;
+    }).join('\n');
+    if (a === b) {
+      var c = Math.max(lr[0], Math.min(lr[0] + out.length, a + out.length - block.length));
+      replaceRangeUndoable(lr[0], lr[1], out, [c, c]);
+    } else {
+      replaceRangeUndoable(lr[0], lr[1], out, [lr[0], lr[0] + out.length]);
+    }
+  }
+
+  // 블록을 따로 된 줄로 넣음 (앞뒤 빈 줄 맞춤). pick: text 안에서 고를 [시작, 끝]
+  function insertBlockAt(a, b, text, pick) {
+    var v = postContent.value, before = v.slice(0, a), after = v.slice(b);
+    var pre = !before.trim() ? '' : /\n\n$/.test(before) ? '' : /\n$/.test(before) ? '\n' : '\n\n';
+    var post = !after ? '\n' : /^\n\n/.test(after) ? '' : /^\n/.test(after) ? '\n' : '\n\n';
+    var s0 = a + pre.length;
+    replaceRangeUndoable(a, b, pre + text + post, [s0 + pick[0], s0 + pick[1]]);
+  }
+  // 고른 줄들을 블록으로 감쌈 (고른 게 없으면 자리 글자). pickLabel이 있으면 여는 줄의 그 글자를 고름
+  function wrapBlock(open, close, ph, pickLabel) {
+    var v = postContent.value, a = postContent.selectionStart, b = postContent.selectionEnd, inner = ph;
+    var indent = '';
+    if (a !== b) {
+      var lr = lineRangeOf(a, b);
+      a = lr[0]; b = lr[1];
+      inner = v.slice(a, b).replace(/\n+$/, '');
+      // 목록 안처럼 들여쓴 줄들을 감싸면 울타리도 같은 들여쓰기로 (안 그러면 목록이 끊김)
+      var ind = inner.split('\n').filter(function(l) { return l.trim(); }).map(function(l) { return l.match(/^[ \t]*/)[0]; });
+      if (ind.length) indent = ind.reduce(function(m, x) { return x.length < m.length ? x : m; });
+    }
+    if (/^:::/.test(open)) { // 안에 ::: 블록이 있으면 바깥 울타리를 더 길게 (::::) 해야 안쪽 ::: 이 바깥을 닫지 않음
+      var maxC = 2;
+      inner.replace(/^\s*(:{3,})/gm, function(_, c) { maxC = Math.max(maxC, c.length); return _; });
+      var fence = new Array(maxC + 2).join(':');
+      open = fence + open.slice(3);
+      close = fence;
+    }
+    open = indent + open;
+    close = indent + close;
+    var text = open + '\n' + inner + '\n' + close;
+    var li = pickLabel ? open.indexOf(pickLabel) : -1;
+    var pick = li >= 0 ? [li, li + pickLabel.length] : (inner === ph ? [open.length + 1, open.length + 1 + ph.length] : [open.length + 1 + inner.length, open.length + 1 + inner.length]);
+    // 이미 ::: 블록 안이면, 새 블록의 닫는 줄이 바깥 블록까지 닫지 않게 바깥 울타리들을 더 길게 (remark 규칙)
+    var fixes = [];
+    var newC = /^[ \t]*(:{3,})/.exec(open);
+    if (newC && window.nkBlocks) {
+      var need = newC[1].length + 1;
+      window.nkBlocks.scan(v).filter(function(o) { return o.innerStart <= a && b <= o.innerEnd; })
+        .sort(function(x, y) { return y.start - x.start; }) // 안쪽부터
+        .forEach(function(o) {
+          if (o.colons < need) {
+            var oc = /^[ \t]*/.exec(v.slice(o.start))[0].length;
+            fixes.push([o.start + oc, o.start + oc + o.colons, need]);
+            if (o.end > o.innerEnd) { var cc = /^[ \t]*/.exec(v.slice(o.innerEnd))[0].length; fixes.push([o.innerEnd + cc, o.innerEnd + cc + o.colons, need]); }
+            o.colons = need;
+          }
+          need = o.colons + 1;
+        });
+    }
+    var before = postContent.value.length;
+    insertBlockAt(a, b, text, pick);
+    if (fixes.length) {
+      var grow = postContent.value.length - before;
+      replaceRangesUndoable(fixes.map(function(f) {
+        var s0 = f[0] >= b ? f[0] + grow : f[0];
+        return [s0, s0 + (f[1] - f[0]), new Array(f[2] + 1).join(':')];
+      }).sort(function(x, y) { return x[0] - y[0]; }));
+    }
+  }
+
+  function mdLink() {
+    var v = postContent.value, a = postContent.selectionStart, b = postContent.selectionEnd, sel = v.slice(a, b);
+    if (/^https?:\/\/\S+$/.test(sel)) { replaceRangeUndoable(a, b, '[링크](' + sel + ')', [a + 1, a + 3]); return; }
+    var label = sel || '텍스트';
+    var s = a + label.length + 3;
+    replaceRangeUndoable(a, b, '[' + label + '](url)', sel ? [s, s + 3] : [a + 1, a + 1 + label.length]);
+  }
+
+  function closeMdPop() { mdPop.classList.add('hidden'); mdPop.innerHTML = ''; }
+  function openMdPop(anchor, build) {
+    mdPop.innerHTML = '';
+    build(mdPop);
+    mdPop.classList.remove('hidden');
+    var r = anchor.getBoundingClientRect(), w = mdPop.offsetWidth;
+    mdPop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+    mdPop.style.top = (r.bottom + 4) + 'px';
+    var first = mdPop.querySelector('input, button');
+    if (first) first.focus();
+  }
+  document.addEventListener('mousedown', function(e) {
+    if (!mdPop.classList.contains('hidden') && !mdPop.contains(e.target) && !e.target.closest('[data-md="callout"], [data-md="secret"]')) closeMdPop();
+  });
+  mdPop.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { e.preventDefault(); closeMdPop(); postContent.focus(); }
+  });
+
+  // 에디터 선택 범위를 팝업을 여는 동안 기억 (팝업 입력칸으로 포커스가 가도 그대로)
+  var mdSaved = null;
+  function rememberSel() { mdSaved = [postContent.selectionStart, postContent.selectionEnd]; }
+  function restoreSel() { if (mdSaved) { postContent.focus({ preventScroll: true }); postContent.setSelectionRange(mdSaved[0], mdSaved[1]); } }
+
+  function calloutMenu(btn) {
+    rememberSel();
+    openMdPop(btn, function(pop) {
+      [['note', '참고', 'rgb(86 168 245)'], ['tip', '팁', 'rgb(95 184 101)'], ['warning', '주의', 'rgb(224 170 60)'], ['danger', '위험', 'rgb(229 87 87)']].forEach(function(c) {
+        var it = document.createElement('button');
+        it.type = 'button';
+        it.innerHTML = '<span style="width:8px;height:8px;border-radius:2px;background:' + c[2] + '"></span>' + c[1] + ' <span class="ml-auto font-mono text-text-faint">:::' + c[0] + '</span>';
+        it.addEventListener('click', function() { closeMdPop(); restoreSel(); wrapBlock(':::' + c[0], ':::', '내용'); });
+        pop.appendChild(it);
+      });
+    });
+  }
+
+  function secretForm(btn) {
+    rememberSel();
+    openMdPop(btn, function(pop) {
+      pop.style.width = '17rem';
+      function field(label, type, ph) {
+        var l = document.createElement('label'); l.textContent = label;
+        var i = document.createElement('input'); i.type = type; i.placeholder = ph || ''; i.autocomplete = 'off'; i.spellcheck = false;
+        pop.append(l, i);
+        return i;
+      }
+      var title = field('카드 제목', 'text', '비공개 정리');
+      var pw = field('비밀번호 (선택 · 한글 등 다국어 가능)', 'text', '없으면 링크로만 열림');
+      var until = field('공개일 (선택 · 그날이 지난 뒤 다음 배포 때 공개)', 'date');
+      var hint = document.createElement('p');
+      hint.className = 'md-pop-hint';
+      hint.textContent = '원문은 비공개 저장소에만 저장되고 글에는 잠금 카드가 나옵니다. 저장한 뒤 [공유 링크]로 링크를 복사할 수 있습니다.';
+      var ok = document.createElement('button');
+      ok.type = 'button'; ok.className = 'md-pop-ok'; ok.textContent = '넣기';
+      pop.append(hint, ok);
+      function done() {
+        var t = title.value.replace(/[\[\]\n]/g, '').trim() || '비공개 정리';
+        var attrs = [];
+        if (pw.value) attrs.push('pw="' + pw.value.replace(/["\n]/g, '') + '"');
+        if (until.value) attrs.push('until=' + until.value);
+        closeMdPop();
+        restoreSel();
+        wrapBlock(':::secret[' + t + ']' + (attrs.length ? '{' + attrs.join(' ') + '}' : ''), ':::', '여기에 쓴 내용은 잠겨서 나갑니다.');
+      }
+      ok.addEventListener('click', done);
+      [title, pw, until].forEach(function(i) { // 팝업 틀(mdPop)은 계속 쓰이므로 입력칸에만 붙임
+        i.addEventListener('keydown', function(e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(); } });
+      });
+    });
+  }
+
+  var MD_ACTIONS = {
+    h2: function() { toggleLines('h2'); },
+    h3: function() { toggleLines('h3'); },
+    bold: function() { wrapInline('**', '**', '굵게'); },
+    italic: function() { wrapInline('*', '*', '기울임'); },
+    strike: function() { wrapInline('~~', '~~', '취소선'); },
+    code: function() { wrapInline('`', '`', 'code'); },
+    link: mdLink,
+    quote: function() { toggleLines('quote'); },
+    ul: function() { toggleLines('ul'); },
+    ol: function() { toggleLines('ol'); },
+    task: function() { toggleLines('task'); },
+    codeblock: function() {
+      var a = postContent.selectionStart, b = postContent.selectionEnd;
+      wrapBlock('```', '```', '');
+      if (a === b) { var c = postContent.selectionStart - 1; postContent.setSelectionRange(c, c); } // ``` 뒤 (언어 이름 쓰는 자리)
+    },
+    table: function() {
+      var a = postContent.selectionStart, b = postContent.selectionEnd;
+      insertBlockAt(a, b, '| 항목 | 내용 |\n| --- | --- |\n|  |  |', [2, 4]);
+    },
+    math: function() { wrapBlock('$$', '$$', 'x^2'); },
+    hr: function() { var a = postContent.selectionStart; insertBlockAt(a, postContent.selectionEnd, '---', [3, 3]); },
+    details: function() { wrapBlock(':::details[자세히]', ':::', '내용', '자세히'); },
+  };
+
+  // 도구가 다 안 보일 때 마우스 휠로 가로 스크롤
+  document.getElementById('mdTools').addEventListener('wheel', function(e) {
+    var el = e.currentTarget;
+    if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    el.scrollLeft += e.deltaY;
+  }, { passive: false });
+  document.getElementById('mdTools').addEventListener('mousedown', function(e) {
+    if (e.target.closest('.md-tool')) e.preventDefault(); // 에디터 선택이 풀리지 않게
+  });
+  document.getElementById('mdTools').addEventListener('click', function(e) {
+    var btn = e.target.closest('.md-tool');
+    if (!btn) return;
+    var k = btn.getAttribute('data-md');
+    if (k === 'callout') return calloutMenu(btn);
+    if (k === 'secret') return secretForm(btn);
+    if (k === 'share') return copyShareLink();
+    if (!MD_ACTIONS[k]) return;
+    if (document.activeElement !== postContent) postContent.focus({ preventScroll: true });
+    MD_ACTIONS[k]();
+  });
+
+  function inCodeFence(v, pos) {
+    var inside = false, re = /^[ \t]*(```|~~~)/gm, m;
+    var head = v.slice(0, pos);
+    while ((m = re.exec(head))) inside = !inside;
+    return inside;
+  }
+
+  postContent.addEventListener('keydown', function(e) {
+    if (e.isComposing || e.keyCode === 229) return; // 한글 조합 중
+    var mod = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+    var k = (e.key || '').toLowerCase();
+    if (mod && (k === 'b' || k === 'i' || k === 'e' || k === 'k')) {
+      e.preventDefault();
+      MD_ACTIONS[{ b: 'bold', i: 'italic', e: 'code', k: 'link' }[k]]();
+      return;
+    }
+    if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    // 목록·인용 이어 쓰기: Enter로 다음 항목, 빈 항목에서 Enter면 목록 끝
+    var v = postContent.value, a = postContent.selectionStart;
+    if (a !== postContent.selectionEnd) return;
+    var ls = v.lastIndexOf('\n', a - 1) + 1, le = v.indexOf('\n', a);
+    if (le < 0) le = v.length;
+    var line = v.slice(ls, le);
+    var m = /^(\s*)([-*+]|(\d+)([.)]))(\s+)(\[[ xX]\]\s+)?/.exec(line) || /^(\s*)(>\s?)()()()()/.exec(line);
+    if (!m || a < ls + m[0].length || inCodeFence(v, ls)) return;
+    e.preventDefault();
+    if (!line.slice(m[0].length).trim()) { replaceRangeUndoable(ls, le, '', [ls, ls]); return; } // 빈 항목: 표시 지움
+    var mark = m[3] ? (Number(m[3]) + 1) + m[4] + m[5] : m[2] + (m[5] || '');
+    var ins = '\n' + m[1] + mark + (m[6] ? '[ ] ' : '');
+    replaceRangeUndoable(a, a, ins, [a + ins.length, a + ins.length]);
+  });
+
+  // 글자를 고른 채 주소를 붙여넣으면 링크로
+  postContent.addEventListener('paste', function(e) {
+    var cd = e.clipboardData;
+    if (!cd || (cd.files && cd.files.length)) return;
+    var url = (cd.getData('text/plain') || '').trim();
+    var v = postContent.value, a = postContent.selectionStart, b = postContent.selectionEnd, sel = v.slice(a, b);
+    if (a === b || !/^https?:\/\/\S+$/.test(url) || /\n/.test(sel) || /^\s*https?:\/\//.test(sel)) return;
+    if (v.slice(a - 2, a) === '](' && v.charAt(b) === ')') return; // 링크 주소 자리 (url): 그냥 붙여넣기
+    var ls = v.lastIndexOf('\n', a - 1) + 1;
+    if (inCodeFence(v, ls) || (v.slice(ls, a).match(/`/g) || []).length % 2 === 1) return; // 코드 안
+    e.preventDefault();
+    var text = '[' + sel + '](' + url + ')';
+    replaceRangeUndoable(a, b, text, [a + text.length, a + text.length]);
+  });
+
+  // ---- 비공개 블록: 글 키 (비공개 저장소 _secrets/keys.json) · 공유 링크 ----
+  var SECRETS_DIR = '_secrets';
+  var secretKeysCache = null;
+  function postIdOfFile(file) {
+    return file.replace(/\.md$/, '').split('/').map(function(s) { return window.nkBlocks ? window.nkBlocks.slug(s) : s.toLowerCase(); }).join('/');
+  }
+  function shareUrlOf(id, key) {
+    return 'https://nekonic.github.io/blog/' + id.split('/').map(encodeURIComponent).join('/') + '/#k=' + key;
+  }
+  async function readKeys(pat) {
+    var res = await fetch(PRIVATE_API + SECRETS_DIR + '/keys.json', { headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
+    if (res.status === 404) return { keys: {}, sha: null };
+    if (!res.ok) throw new Error('keys.json HTTP ' + res.status);
+    var data = await res.json();
+    return { keys: JSON.parse(decodeBase64Utf8(data.content) || '{}'), sha: data.sha };
+  }
+  /** 글 키가 없으면 만들어 저장. 키(base64url)를 돌려줌 */
+  async function ensureSecretKey(pat, id) {
+    var k = await readKeys(pat);
+    if (!k.keys[id]) {
+      var raw = crypto.getRandomValues(new Uint8Array(32));
+      k.keys[id] = btoa(String.fromCharCode.apply(null, raw)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      await putPrivateFile(pat, SECRETS_DIR + '/keys.json', btoa(unescape(encodeURIComponent(JSON.stringify(k.keys, null, 2) + '\n'))), 'secret key: ' + id, k.sha);
+    }
+    secretKeysCache = k.keys;
+    return k.keys[id];
+  }
+  async function copyShareLink() {
+    var pat = localStorage.getItem('github_pat');
+    if (!pat) { showAlert('공유 링크를 만들려면 GitHub 토큰이 필요합니다.', true); return; }
+    var id = postIdOfFile(postSlug.value.trim());
+    var key = secretKeysCache && secretKeysCache[id];
+    if (!key) {
+      try { secretKeysCache = (await readKeys(pat)).keys; key = secretKeysCache[id]; } catch (e) { showAlert('글 키를 불러오지 못했습니다: ' + e.message, true); return; }
+    }
+    if (!key) { showAlert('저장하면 공유 링크가 생깁니다. 먼저 저장해 주세요.', true); return; }
+    var url = shareUrlOf(id, key);
+    var copied = false;
+    try { await navigator.clipboard.writeText(url); copied = true; } catch (e) {}
+    showAlert((copied ? '공유 링크를 복사했습니다. ' : '') + '이 링크를 받은 사람만 비공개 블록을 열 수 있습니다. (배포가 끝난 뒤부터)', false, { href: url, label: '링크' });
+  }
+  var pendingPublicDeletes = {}; // 파일명 -> 지울 공개 그림 (비공개 블록으로 옮긴 것)
+
+  /** 저장한 공개 본문을 이 페이지의 글 목록에도 반영 (다시 열 때 예전 본문이 쓰이지 않게) */
+  function rememberSavedBody(slug, body) {
+    var pe = posts.find(function(p) { return (p.file || p.id + '.md') === slug; });
+    if (pe) pe.body = body;
+  }
+
+  /** 비공개 저장소에 파일을 올림 (이미 있으면 덮어씀) */
+  async function putPrivateFileUpsert(pat, path, b64, message) {
+    var cur = await fetch(PRIVATE_API + encodePath(path), { headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
+    var sha = cur.ok ? (await cur.json()).sha : null;
+    return putPrivateFile(pat, path, b64, message, sha);
+  }
+
+  /** 공개 글 저장이 실패했을 때 방금 쓴 비공개 원문(_secrets/<파일>)을 이전 상태로 */
+  async function undoSecretSave(pat, slug, title, undo) {
+    if (!undo || !undo.sha) return;
+    try {
+      if (undo.prev) {
+        await putPrivateFile(pat, SECRETS_DIR + '/' + slug, undo.prev, 'revert secret blocks: ' + title, undo.sha);
+      } else {
+        await fetch(PRIVATE_API + encodePath(SECRETS_DIR + '/' + slug), {
+          method: 'DELETE', headers: { 'Authorization': 'Bearer ' + pat, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'revert secret blocks: ' + title, sha: undo.sha })
+        });
+      }
+    } catch (e) {}
+  }
+
+  /** 비공개 블록으로 옮긴 그림의 공개 저장소 파일을 지움 (다른 글이 쓰는 그림은 남김) */
+  async function removeMovedImages(pat, list, title, slug, shareLink) {
+    var others = posts.filter(function(p) { return (p.file || p.id + '.md') !== slug; }).map(function(p) { return p.body || ''; }).join('\n');
+    var removed = 0, kept = 0;
+    for (var i = 0; i < list.length; i++) {
+      var url = '/' + list[i].path.replace(/^public\//, '');
+      if (others.indexOf(url) !== -1 || others.indexOf(encodeURI(url)) !== -1) { kept++; continue; }
+      try {
+        var res = await fetch('https://api.github.com/repos/Nekonic/Nekonic.github.io/contents/' + encodePath(list[i].path), {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer ' + pat, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: 'move image to private: ' + title, sha: list[i].sha })
+        });
+        if (res.ok) removed++;
+      } catch (e) {}
+    }
+    showAlert('저장했습니다. 비공개 블록 안의 공개 그림 ' + removed + '개를 비공개 저장소로 옮기고 공개 쪽은 지웠습니다 (예전 커밋 기록에는 남아 있습니다).'
+      + (kept ? ' 다른 글에서도 쓰는 그림 ' + kept + '개는 공개 쪽에 남겼습니다.' : '') + (removed < list.length - kept ? ' 일부는 지우지 못했습니다.' : ''), removed < list.length - kept, shareLink);
+  }
+
+  /** 공개할 본문에 비공개 블록이 남았는지 (미리보기와 같은 marked로 읽고, 코드 밖의 ':::secret' 글자도 봄) */
+  function secretLeft(text) {
+    if (!window.marked) return /:{3,}secret/i.test(text);
+    var left = false;
+    (function walk(tokens) {
+      (tokens || []).forEach(function(t) {
+        if (left || t.type === 'code' || t.type === 'codespan') return;
+        if (t.type === 'nkContainer' && t.name === 'secret') { left = true; return; }
+        if (!t.tokens && !t.items && /:{3,}secret/i.test(t.raw || '')) { left = true; return; }
+        walk(t.tokens);
+        walk(t.items);
+      });
+    })(marked.lexer(text));
+    return left;
+  }
+
+  /** 공개할 본문에서 비공개 그림 주소(/_secret/…)를 쓰는지 (코드 안의 글자는 제외) */
+  function secretPathLeft(text) {
+    if (!window.marked) return /\/_secret\//.test(text);
+    var hit = false;
+    (function walk(tokens) {
+      (tokens || []).forEach(function(t) {
+        if (hit || t.type === 'code' || t.type === 'codespan') return;
+        if ((t.type === 'image' || t.type === 'link') && /\/_secret\//.test(t.href || '')) { hit = true; return; }
+        if (!t.tokens && !t.items && /\/_secret\//.test(t.raw || '')) { hit = true; return; }
+        walk(t.tokens);
+        walk(t.items);
+      });
+    })(marked.lexer(text));
+    return hit;
+  }
+
+  function updateShareBtn() {
+    if (!mdShareBtn) return;
+    var v = postContent.value;
+    mdShareBtn.classList.toggle('hidden', postSecret.checked || !(/^[ \t]*:{3,}secret\b/mi.test(v) || /<!--secret:\d+/.test(v)));
+  }
 
   // 미리보기 머리말: 카테고리 · 제목 · 날짜 · 태그 (글 페이지와 같은 모양)
   function splitList(v) {
@@ -2367,6 +2887,7 @@ const metaOptions = {
   var viewDiffBtn = document.getElementById('viewDiffBtn');
   var diffCol = document.getElementById('diffCol');
   function showPanes(editor, preview, diff) {
+    workspaceContainer.classList.toggle('editor-only', editor && !preview);
     editorCol.classList.toggle('hidden', !editor);
     previewCol.classList.toggle('hidden', !preview);
     diffCol.classList.toggle('hidden', !diff);
@@ -2445,6 +2966,8 @@ const metaOptions = {
       setDiffBase(file);
       publishBtnText.textContent = '수정 저장하기';
       updatePreview();
+      // 비공개 블록이 있는 글: 비공개 저장소의 원문으로 바꿔 보여 줌
+      if (window.nkBlocks && window.nkBlocks.hasPlaceholder(selected.body || '')) loadSecretBlocks(file, val, selected);
 
       // Fetch file SHA from GitHub API so we can update it
       fetchFileSha(file).then(function(status) {
@@ -2454,6 +2977,44 @@ const metaOptions = {
       });
     }
   });
+
+  /** 비공개 블록 원문(_secrets/<파일명>)을 불러와 에디터에 넣음. 고치기 시작했으면 덮어쓰지 않음 */
+  var secretsLoaded = {}; // 파일명 -> 원문을 불러왔는지
+  async function loadSecretBlocks(file, val, selected) {
+    var pat = localStorage.getItem('github_pat');
+    var before = postContent.value;
+    var text = null, pubBody = selected.body || '';
+    if (pat) {
+      try {
+        var res = await fetch(PRIVATE_API + encodePath(SECRETS_DIR + '/' + file), { headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github.raw' }, cache: 'no-store' });
+        if (res.ok) text = await res.text();
+        // 공개 글도 저장소의 최신 내용으로 (이 페이지에 들어 있는 글 목록은 마지막 배포 때 것이라 방금 저장한 내용이 아닐 수 있음)
+        var pres = await fetch('https://api.github.com/repos/Nekonic/Nekonic.github.io/contents/' + encodePath('src/content/blog/' + file), { headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github.raw' }, cache: 'no-store' });
+        if (pres.ok) pubBody = parseFrontmatter(await pres.text()).body.replace(/^\s*\n/, '');
+      } catch (e) {}
+    }
+    if (postSelector.value !== val) return;
+    if (text === null) {
+      showAlert('비공개 블록 원문을 불러오지 못했습니다' + (pat ? '' : ' (토큰 필요)') + '. 이대로 저장해도 비공개 블록은 그대로 남지만, 새 비공개 블록은 넣을 수 없습니다.', true);
+      return;
+    }
+    if (postContent.value !== before) { showAlert('비공개 블록 원문을 불러오기 전에 글을 고쳐서 넣지 않았습니다. 다시 열어 주세요.', true); return; }
+    // 블록 밖 내용은 공개 글 쪽, 블록 자리는 비공개 원문의 같은 번호 블록으로 채움
+    var privCount = window.nkBlocks.scan(text).filter(function(b) { return b.name === 'secret'; }).length;
+    var pubCount = window.nkBlocks.placeholderNumbers(pubBody).length;
+    if (privCount !== pubCount) { // 번호로 맞추므로 개수가 다르면 엉뚱한 블록이 들어감
+      showAlert('공개 글의 비공개 블록 표시(' + pubCount + '개)와 비공개 원문의 블록(' + privCount + '개) 수가 달라 원문을 넣지 않았습니다. 배포가 끝난 뒤 다시 열어 보고, 그래도 다르면 비공개 저장소의 _secrets/' + file + ' 를 확인해 주세요.', true);
+      return;
+    }
+    var merged = window.nkBlocks.fromPublic(pubBody, text);
+    if (merged.missing.length) {
+      showAlert('비공개 블록 원문 일부(' + merged.missing.join(', ') + '번)를 찾지 못했습니다. 그 자리는 <!--secret:N--> 표시로 남아 있어 이대로는 저장할 수 없습니다. 원문을 고친 뒤 다시 열거나, 남은 표시 줄을 지우고(그 블록은 사라짐) 저장해 주세요.', true);
+    }
+    secretsLoaded[file] = true;
+    setEditor(merged.text, selected.date || selected.id);
+    setDiffBase(file);
+    updatePreview();
+  }
 
   /** 공개 글의 sha를 가져옴. HTTP 상태를 돌려줌 (토큰이 없거나 통신 오류면 0) */
   async function fetchFileSha(filename) {
@@ -2495,6 +3056,7 @@ const metaOptions = {
       var a = document.createElement('a');
       a.href = link.href;
       a.textContent = link.label;
+      if (/^https?:/.test(link.href)) { a.target = '_blank'; a.rel = 'noopener'; } // 공유 링크 등은 새 탭
       a.className = 'underline text-accent ml-1 whitespace-nowrap';
       text.appendChild(a);
     }
@@ -2528,6 +3090,30 @@ const metaOptions = {
     if (!slug) { showAlert('파일명을 입력해주세요.', true); return; }
     if (!slug.endsWith('.md')) { slug += '.md'; postSlug.value = slug; }
     if (!content) { showAlert('본문 내용을 입력해주세요.', true); return; }
+    var nkB = window.nkBlocks;
+    var hasSecretBlocks = !postSecret.checked && !!nkB && nkB.scan(content).some(function(b) { return b.name === 'secret'; });
+    if (hasSecretBlocks) {
+      var secs = nkB.scan(content).filter(function(b) { return b.name === 'secret'; });
+      if (secs.some(function(b) { return secs.some(function(o) { return o !== b && o.start < b.start && b.end <= o.end; }); })) {
+        showAlert('비공개 블록 안에 비공개 블록을 넣을 수 없습니다. 하나로 합치거나 따로 빼 주세요.', true);
+        return;
+      }
+    }
+    // 인용(>)·목록 안처럼 나눌 수 없는 자리의 비공개 블록: 아무것도 저장하기 전에 막음
+    if (!postSecret.checked && secretPathLeft(hasSecretBlocks ? nkB.toPublic(content).text : content)) {
+      showAlert('비공개 블록 밖에서 비공개 그림(/_secret/…)을 쓰고 있어 저장하지 않았습니다. 그 그림은 블록 안으로 옮기거나 다시 넣어 주세요.', true);
+      return;
+    }
+    if (!postSecret.checked && secretLeft(hasSecretBlocks ? nkB.toPublic(content).text : content)) {
+      showAlert('공개 글에 :::secret 블록이 그대로 남게 되어 저장하지 않았습니다. 인용(>)이나 목록 안의 비공개 블록은 밖으로 빼 주세요.', true);
+      return;
+    }
+    if (hasSecretBlocks && nkB.hasPlaceholder(content)) {
+      showAlert(secretsLoaded[slug]
+        ? '원문을 찾지 못한 비공개 블록 표시(<!--secret:N-->)가 남아 있어 저장하지 않았습니다. 원문을 고쳐 다시 열거나, 그 표시 줄을 지워 주세요.'
+        : '비공개 블록 원문을 불러오지 못한 글이라 새 비공개 블록을 넣을 수 없습니다. 토큰을 확인하고 글을 다시 열어 주세요.', true);
+      return;
+    }
 
     // 제목을 정하기 전에 넣은 이미지(…/2026-..-new-post/ 등)는 최종 파일명 폴더로 옮김
     var folder = imageFolder(slug);
@@ -2560,7 +3146,92 @@ const metaOptions = {
     }
     frontmatter += '---\n\n';
 
-    var fullFileContent = frontmatter + content;
+    // 비공개 블록: 원문(그림 포함)은 비공개 저장소 _secrets/ 로, 공개 글에는 표시만 (공개 글 커밋보다 먼저 → 배포 때 원문이 있음)
+    var publicContent = content, shareLink = null, secretUndo = null;
+    if (hasSecretBlocks) {
+      try {
+        var outside = nkB.toPublic(content).text;
+        var secretImgs = Object.keys(pendingImages).filter(function(p) { return content.indexOf(p) !== -1 && outside.indexOf(p) === -1; });
+        for (var si = 0; si < secretImgs.length; si++) {
+          var sp = secretImgs[si];
+          var srel = 'images/' + sp.replace(/^\/assets\/images\/posts\//, '');
+          var simg = pendingImages[sp];
+          await putPrivateFile(pat, SECRETS_DIR + '/' + srel, await fileToBase64(simg.file), 'secret block image: ' + title);
+          var snp = '/_secret/' + srel;
+          content = content.split(sp).join(snp);
+          privateImageCache[snp] = simg.blobUrl;
+          delete pendingImages[sp];
+          replaceAllFixed(sp, snp);
+          savedText = savedText.split(sp).join(snp);
+        }
+        // 이미 공개 저장소에 올라간 그림을 비공개 블록으로 감쌌으면: 비공개 저장소로 복사하고, 공개 글 저장 뒤 공개 쪽 파일은 지움
+        var pubImgs = (content.match(/\/assets\/images\/posts\/[^\s)"'<>]+/g) || []).filter(function(p, i, arr) {
+          return arr.indexOf(p) === i && outside.indexOf(p) === -1 && !pendingImages[p];
+        });
+        for (var pi = 0; pi < pubImgs.length; pi++) {
+          var pp = pubImgs[pi], ppath = 'public' + decodeURI(pp);
+          var meta = await fetch('https://api.github.com/repos/Nekonic/Nekonic.github.io/contents/' + encodePath(ppath), { headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
+          if (!meta.ok) continue; // 저장소에 없는 그림 (다른 곳 주소 등)
+          var mj = await meta.json();
+          var blobRes = await fetch('https://api.github.com/repos/Nekonic/Nekonic.github.io/git/blobs/' + mj.sha, { headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github.raw' } });
+          if (!blobRes.ok) throw new Error('공개 그림을 읽지 못했습니다: ' + pp);
+          var pblob = await blobRes.blob();
+          var prel = 'images/' + decodeURI(pp).replace(/^\/assets\/images\/posts\//, '');
+          await putPrivateFileUpsert(pat, SECRETS_DIR + '/' + prel, await fileToBase64(pblob), 'secret block image: ' + title);
+          var pnp = '/_secret/' + prel;
+          content = content.split(pp).join(pnp);
+          privateImageCache[pnp] = URL.createObjectURL(pblob);
+          replaceAllFixed(pp, pnp);
+          savedText = savedText.split(pp).join(pnp);
+          // 공개 쪽 파일은 공개 글 저장이 끝난 뒤 지움. 저장이 실패해도 목록은 남겨 두고 다음 저장 때 지움
+          (pendingPublicDeletes[slug] = pendingPublicDeletes[slug] || []).push({ path: ppath, sha: mj.sha });
+        }
+        // 공개 쪽에 남은 그림이 있는지 본문의 /_secret/ 그림으로 매번 다시 확인 (예전 저장이 실패했거나 새로고침해도 지워지게)
+        var secRefs = (content.match(/\/_secret\/images\/[^\s)"'<>]+/g) || []).filter(function(p, i, arr) { return arr.indexOf(p) === i; });
+        for (var ri = 0; ri < secRefs.length; ri++) {
+          var rpath = 'public/assets/images/posts/' + decodeURI(secRefs[ri]).replace(/^\/_secret\/images\//, '');
+          var dq = pendingPublicDeletes[slug] = pendingPublicDeletes[slug] || [];
+          if (dq.some(function(x) { return x.path === rpath; })) continue;
+          var rm = await fetch('https://api.github.com/repos/Nekonic/Nekonic.github.io/contents/' + encodePath(rpath), { headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
+          if (rm.ok) dq.push({ path: rpath, sha: (await rm.json()).sha });
+        }
+        var postId = postIdOfFile(slug);
+        var shareKey = await ensureSecretKey(pat, postId);
+        var prevRes = await fetch(PRIVATE_API + encodePath(SECRETS_DIR + '/' + slug), { headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
+        var prevJson = prevRes.ok ? await prevRes.json() : null;
+        var newPriv = await putPrivateFile(pat, SECRETS_DIR + '/' + slug, btoa(unescape(encodeURIComponent(content + '\n'))), 'secret blocks: ' + title, prevJson && prevJson.sha);
+        // 공개 글 저장이 실패하면 비공개 원문을 되돌림 (표시 번호와 원문 블록 번호가 어긋나지 않게)
+        secretUndo = { prev: prevJson && prevJson.content ? prevJson.content.replace(/\n/g, '') : null, sha: newPriv.content && newPriv.content.sha };
+        secretsLoaded[slug] = true;
+        publicContent = nkB.toPublic(content).text;
+        shareLink = { href: shareUrlOf(postId, shareKey), label: '공유 링크' };
+      } catch (e) {
+        showAlert('비공개 블록 저장 실패: ' + e.message + ' (공개 글은 저장하지 않았습니다)', true);
+        publishBtnText.textContent = '저장 실패';
+        publishBtn.disabled = false;
+        postSelector.disabled = false;
+        return;
+      }
+    }
+    // 비공개 저장소 그림(/_secret/…)을 비공개 블록 밖에서 쓰면 공개 글에서 깨짐
+    if (!postSecret.checked && secretPathLeft(publicContent)) {
+      showAlert('비공개 블록 밖에서 비공개 그림(/_secret/…)을 쓰고 있어 저장하지 않았습니다. 그 그림은 블록 안으로 옮기거나 다시 넣어 주세요.', true);
+      publishBtnText.textContent = '저장 실패';
+      publishBtn.disabled = false;
+      postSelector.disabled = false;
+      await undoSecretSave(pat, slug, title, secretUndo);
+      return;
+    }
+    // 마지막 확인: 공개 글에 비공개 블록이 남아 있으면 저장하지 않음 (인용·목록 안에 쓴 블록 등)
+    if (!postSecret.checked && secretLeft(publicContent)) {
+      showAlert('공개 글에 :::secret 블록이 그대로 남아 저장하지 않았습니다. 인용(>)이나 목록 안의 비공개 블록은 밖으로 빼 주세요.', true);
+      publishBtnText.textContent = '저장 실패';
+      publishBtn.disabled = false;
+      postSelector.disabled = false;
+      await undoSecretSave(pat, slug, title, secretUndo);
+      return;
+    }
+    var fullFileContent = frontmatter + publicContent;
 
     if (postSecret.checked) {
       try {
@@ -2614,12 +3285,15 @@ const metaOptions = {
         currentEditingSha = null;
         lockSavedSlug(slug);
         fetchFileSha(slug);
-        showAlert('글과 이미지가 한 커밋으로 저장되었습니다! GitHub Actions 배포 후 반영됩니다.', false);
+        rememberSavedBody(slug, publicContent);
+        showAlert('글과 이미지가 한 커밋으로 저장되었습니다! GitHub Actions 배포 후 반영됩니다.' + (shareLink ? ' 비공개 블록은 링크를 받은 사람만 열 수 있습니다.' : ''), false, shareLink);
+        if ((pendingPublicDeletes[slug] || []).length) { var toDel = pendingPublicDeletes[slug]; delete pendingPublicDeletes[slug]; removeMovedImages(pat, toDel, title, slug, shareLink); }
         setDiffBase(slug + ' (저장됨)', savedText);
         publishBtnText.textContent = '발행 완료!';
         setTimeout(function() { publishBtnText.textContent = '수정 저장하기'; }, 3000);
       } catch(e) {
         showAlert('저장 실패: ' + e.message, true);
+        await undoSecretSave(pat, slug, title, secretUndo);
         publishBtnText.textContent = '저장 실패';
       } finally {
         publishBtn.disabled = false;
@@ -2650,17 +3324,21 @@ const metaOptions = {
         var data = await res.json();
         currentEditingSha = data.content ? data.content.sha : null;
         lockSavedSlug(slug);
-        showAlert('성공적으로 저장되었습니다! GitHub Actions 배포 후 사이트에 자동 반영됩니다.', false);
+        rememberSavedBody(slug, publicContent);
+        showAlert('성공적으로 저장되었습니다! GitHub Actions 배포 후 사이트에 자동 반영됩니다.' + (shareLink ? ' 비공개 블록은 링크를 받은 사람만 열 수 있습니다.' : ''), false, shareLink);
+        if ((pendingPublicDeletes[slug] || []).length) { var toDel = pendingPublicDeletes[slug]; delete pendingPublicDeletes[slug]; removeMovedImages(pat, toDel, title, slug, shareLink); }
         setDiffBase(slug + ' (저장됨)', savedText);
         publishBtnText.textContent = '발행 완료!';
         setTimeout(function() { publishBtnText.textContent = currentEditingSha ? '수정 저장하기' : '발행하기'; }, 3000);
       } else {
         var err = await res.json();
         showAlert('저장 실패: ' + err.message, true);
+        await undoSecretSave(pat, slug, title, secretUndo);
         publishBtnText.textContent = '저장 실패';
       }
     } catch(e) {
       showAlert('통신 오류가 발생했습니다.', true);
+      await undoSecretSave(pat, slug, title, secretUndo);
       publishBtnText.textContent = '오류 발생';
     } finally {
       publishBtn.disabled = false;
