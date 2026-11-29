@@ -334,6 +334,11 @@ const metaOptions = {
           <input id="imgEdInvert" type="checkbox" class="accent-accent" />
           다크 모드 색 반전
         </label>
+        <!-- 가리기·모자이크를 넣고 적용하면: 가린 그림은 공개, 원본은 바로 아래 :::secret 블록(비공개 저장소)으로 -->
+        <label id="imgEdKeepOrigWrap" title="가린 그림은 그대로 공개하고, 원본은 바로 아래 비공개 블록에 넣습니다. 글에 이미 비밀번호가 걸린 비공개 블록이 있으면 같은 비밀번호를 씁니다" class="shrink-0 flex items-center gap-1.5 h-8 px-2 rounded-md text-xs text-text-secondary hover:bg-secondary cursor-pointer select-none">
+          <input id="imgEdKeepOrig" type="checkbox" class="accent-accent" />
+          원본은 비공개 블록으로
+        </label>
         <button id="imgEdOriginal" type="button" class="shrink-0 h-8 px-3 rounded-md text-xs text-text-primary bg-secondary hover:bg-border">원본 그대로 넣기</button>
         <button id="imgEdApply" type="button" class="shrink-0 h-8 px-4 rounded-md text-xs font-semibold text-white bg-accent hover:bg-accent-hover">적용해서 넣기</button>
       </div>
@@ -841,6 +846,8 @@ const metaOptions = {
       document.getElementById('imgEdApply').textContent = imgEdTarget ? '적용' : '적용해서 넣기';
       // 다시 편집이면 본문의 {invert} 여부를 그대로 보여줌, 새 그림은 꺼진 채로
       document.getElementById('imgEdInvert').checked = imgEdTarget ? hasImageInvert(imgEdTarget) : false;
+      // 원본 함께 넣기는 새 그림에만 (다시 편집할 때는 원본 블록이 이미 있거나 없음)
+      document.getElementById('imgEdKeepOrigWrap').classList.toggle('hidden', !!imgEdTarget);
       imgEd.classList.remove('hidden'); imgEd.classList.add('flex');
       postContent.blur(); // 편집 중 키 입력이 뒤의 에디터로 새지 않게
       fitCanvas();
@@ -1481,9 +1488,43 @@ const metaOptions = {
       setImageInvert(replacePendingImage(imgEdTarget, file, state) || imgEdTarget, invert);
     } else {
       var orig = imgEdFile;
-      insertImageFiles([file]).forEach(function(p) { pendingImages[p].origFile = orig; pendingImages[p].edit = state; setImageInvert(p, invert); });
+      var keepOrig = state && hasRedaction(state) && document.getElementById('imgEdKeepOrig').checked;
+      insertImageFiles([file]).forEach(function(p) {
+        pendingImages[p].origFile = orig; pendingImages[p].edit = state; setImageInvert(p, invert);
+        if (keepOrig) insertOriginalSecret(p, orig);
+      });
     }
     openNextImage();
+  }
+
+  /** 도형에 가리기·모자이크가 있는지 (state: snapshot() 결과) */
+  function hasRedaction(state) {
+    try { return (JSON.parse(state).s || []).some(function(s) { return s.type === 'redact' || s.type === 'mosaic'; }); } catch (e) { return false; }
+  }
+
+  /** 글에 이미 있는 비공개 블록의 비밀번호 속성 (마지막 것). 없으면 '' → 링크 키로만 열림 */
+  function lastSecretPwAttr() {
+    var re = /^[ \t]*:{3,}secret\b[^\n]*?(\{[^}\n]*\bpw=[^}\n]*\})[ \t]*$/gmi, m, last = '';
+    while ((m = re.exec(postContent.value))) last = m[1];
+    return last;
+  }
+
+  /**
+   * 가린 그림(publicPath) 바로 아래에 원본을 담은 비공개 블록을 넣음.
+   * 원본은 대기 이미지로 두고, 저장할 때 블록 안 그림이라 비공개 저장소(_secrets/images)로 올라감.
+   */
+  function insertOriginalSecret(publicPath, origFile) {
+    var origPath = publicPath.replace(/(\.[^.\/]+)?$/, function(ext) { return '-original' + (ext || '.' + fileExt(origFile)); });
+    if (pendingImages[origPath]) URL.revokeObjectURL(pendingImages[origPath].blobUrl);
+    pendingImages[origPath] = { file: origFile, blobUrl: URL.createObjectURL(origFile), repoPath: 'public' + origPath, origFile: origFile, edit: null };
+    var v = postContent.value, at = v.indexOf('](' + publicPath + ')');
+    if (at < 0) return;
+    var lineEnd = v.indexOf('\n', at);
+    if (lineEnd < 0) lineEnd = v.length;
+    var block = '\n\n:::secret[원본 사진]' + lastSecretPwAttr() + '\n![원본](' + origPath + ')\n:::\n';
+    replaceRangeUndoable(lineEnd, lineEnd, block);
+    updatePreview();
+    saveDraftSoon();
   }
   document.getElementById('imgEdOriginal').addEventListener('click', function() {
     if (imgEdBusy) return;
