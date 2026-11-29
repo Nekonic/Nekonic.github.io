@@ -23,15 +23,17 @@ const posts = allPosts
   })
   .sort((a, b) => b.date.valueOf() - a.date.valueOf());
 
-// 연재(series)는 마지막 편 자리에 한 줄로 접고, 펼치면 1편부터 차례대로
+// 연재(series)는 연도마다 그해 마지막 편 자리에 한 줄로 접고, 펼치면 앞 편부터 차례대로
+// (연도를 걸친 연재는 연도마다 따로 묶여서, 각 연도 목록·글 수에서 빠지지 않음)
 type Post = (typeof posts)[number];
 type Item = { kind: 'post'; p: Post } | { kind: 'series'; name: string; parts: Post[] };
+const seriesKey = (p: Post) => `${p.date.getFullYear()}\u0000${p.series}`;
 const seriesParts = new Map<string, Post[]>();
-for (const p of posts) if (p.series) seriesParts.set(p.series, [...(seriesParts.get(p.series) ?? []), p]);
+for (const p of posts) if (p.series) seriesParts.set(seriesKey(p), [...(seriesParts.get(seriesKey(p)) ?? []), p]);
 const years = new Map<number, Item[]>();
 for (const p of posts) {
-  const parts = p.series ? seriesParts.get(p.series)! : null;
-  if (parts && parts.length > 1 && parts[0] !== p) continue; // 최신순이라 parts[0]이 마지막 편
+  const parts = p.series ? seriesParts.get(seriesKey(p))! : null;
+  if (parts && parts.length > 1 && parts[0] !== p) continue; // 최신순이라 parts[0]이 그해 마지막 편
   const y = p.date.getFullYear();
   if (!years.has(y)) years.set(y, []);
   years.get(y)!.push(parts && parts.length > 1 ? { kind: 'series', name: p.series!, parts: [...parts].reverse() } : { kind: 'post', p });

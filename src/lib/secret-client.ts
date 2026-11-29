@@ -137,24 +137,32 @@ function showPwForm(card: HTMLElement) {
 /**
  * 한 블록을 비밀번호로 열면 같은 글의 다른 비밀번호 블록에도 그 비밀번호를 대 봄
  * (사진마다 원본 블록이 있는 글에서 매번 입력하지 않게). 블록마다 솔트가 달라 Argon2id를 하나씩 계산하므로 차례로 돌림.
- * 비밀번호는 이 함수 안에서만 쓰고 저장하지 않음. 맞지 않는 블록은 잠긴 채로 둠.
+ * 비밀번호는 다 대 볼 때까지만 메모리에 두고 저장하지 않음. 맞지 않는 블록은 잠긴 채로 둠.
  */
+const pendingPws: string[] = [];
 let unlocking = false;
 async function unlockOthers(pw: string) {
+  // 도는 중에 다른 비밀번호로 연 블록이 생기면 그 비밀번호도 차례에 넣음 (같은 것은 한 번만)
+  if (!pendingPws.includes(pw)) pendingPws.push(pw);
   if (unlocking) return;
   unlocking = true;
   try {
-    for (const card of Array.from(document.querySelectorAll<HTMLElement>('.secret-card[data-wpw]'))) {
-      if (!card.isConnected) continue;
-      const prev = card.querySelector('.secret-card-desc')?.textContent || '';
-      setDesc(card, '같은 비밀번호로 여는 중...');
-      try {
-        await reveal(card, await openGcm(await pwBytes(pw, card), card.dataset.wpw!));
-      } catch {
-        setDesc(card, prev);
+    while (pendingPws.length) {
+      const cur = pendingPws[0];
+      for (const card of Array.from(document.querySelectorAll<HTMLElement>('.secret-card[data-wpw]'))) {
+        if (!card.isConnected) continue;
+        const prev = card.querySelector('.secret-card-desc')?.textContent || '';
+        setDesc(card, '같은 비밀번호로 여는 중...');
+        try {
+          await reveal(card, await openGcm(await pwBytes(cur, card), card.dataset.wpw!));
+        } catch {
+          setDesc(card, prev);
+        }
       }
+      pendingPws.shift();
     }
   } finally {
+    pendingPws.length = 0;
     unlocking = false;
   }
 }

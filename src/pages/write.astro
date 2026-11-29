@@ -8,6 +8,12 @@ const allPosts = await getCollection('blog');
 // glob 로더의 id는 소문자·공백→'-' 로 바뀌므로 저장할 파일명은 실제 파일 경로에서 가져옴
 const blogFile = (p: (typeof allPosts)[number]) =>
   (p.filePath ? p.filePath.replace(/\\/g, '/').split('src/content/blog/').pop() : '') || p.id + '.md';
+/** frontmatter 날짜 → 편집기 값. 시각이 없으면 YYYY-MM-DD, 있으면 KST로 YYYY-MM-DDTHH:MM:SS+09:00 */
+function kstDate(d: Date) {
+  const iso = d.toISOString();
+  if (iso.endsWith('T00:00:00.000Z')) return iso.slice(0, 10);
+  return new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 19) + '+09:00';
+}
 const postList = allPosts.map(p => ({
   id: p.id,
   file: blogFile(p),
@@ -15,7 +21,7 @@ const postList = allPosts.map(p => ({
   categories: p.data.categories,
   tags: p.data.tags,
   // 시각이 있는 날짜(같은 날 여러 글의 순서용)는 시각까지 넘김
-  date: p.data.date ? ((iso) => iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.replace('.000Z', 'Z'))(new Date(p.data.date).toISOString()) : '',
+  date: p.data.date ? kstDate(new Date(p.data.date)) : '',
   series: p.data.series || '',
   body: p.body || ''
 })).sort((a, b) => b.id.localeCompare(a.id));
@@ -337,7 +343,7 @@ const metaOptions = {
           다크 모드 색 반전
         </label>
         <!-- 가리기·모자이크를 넣고 적용하면: 가린 그림은 공개, 원본은 바로 아래 :::secret 블록(비공개 저장소)으로 -->
-        <label id="imgEdKeepOrigWrap" title="가린 그림은 그대로 공개하고, 원본은 바로 아래 비공개 블록에 넣습니다. 글에 이미 비밀번호가 걸린 비공개 블록이 있으면 같은 비밀번호를 씁니다" class="shrink-0 flex items-center gap-1.5 h-8 px-2 rounded-md text-xs text-text-secondary hover:bg-secondary cursor-pointer select-none">
+        <label id="imgEdKeepOrigWrap" title="가린 그림은 그대로 공개하고, 원본은 바로 아래 비밀번호 블록에 넣습니다. 글에 이미 비밀번호 블록이 있으면 같은 비밀번호를 쓰고, 없으면 물어봅니다" class="shrink-0 flex items-center gap-1.5 h-8 px-2 rounded-md text-xs text-text-secondary hover:bg-secondary cursor-pointer select-none">
           <input id="imgEdKeepOrig" type="checkbox" class="accent-accent" />
           원본은 비공개 블록으로
         </label>
@@ -1493,9 +1499,12 @@ const metaOptions = {
     } else {
       var orig = imgEdFile;
       var keepOrig = state && hasRedaction(state) && document.getElementById('imgEdKeepOrig').checked;
+      // 원본 블록은 항상 비밀번호를 검 (링크 키만으로 열리면 불편). 글에 없으면 물어보고, 안 넣으면 원본 블록은 빼고 넣음
+      var pwAttr = keepOrig ? secretPwAttr() : '';
+      if (keepOrig && !pwAttr) showAlert('비밀번호를 넣지 않아 원본 블록 없이 가린 그림만 넣었어요.', true);
       insertImageFiles([file]).forEach(function(p) {
         pendingImages[p].origFile = orig; pendingImages[p].edit = state; setImageInvert(p, invert);
-        if (keepOrig) insertOriginalSecret(p, orig);
+        if (pwAttr) insertOriginalSecret(p, orig, pwAttr);
       });
     }
     openNextImage();
@@ -1506,26 +1515,41 @@ const metaOptions = {
     try { return (JSON.parse(state).s || []).some(function(s) { return s.type === 'redact' || s.type === 'mosaic'; }); } catch (e) { return false; }
   }
 
-  /** 글에 이미 있는 비공개 블록의 비밀번호 속성 (마지막 것). 없으면 '' → 링크 키로만 열림 */
-  function lastSecretPwAttr() {
-    var re = /^[ \t]*:{3,}secret\b[^\n]*?(\{[^}\n]*\bpw=[^}\n]*\})[ \t]*$/gmi, m, last = '';
-    while ((m = re.exec(postContent.value))) last = m[1];
-    return last;
+  /** 비밀번호 → {pw="..."} (따옴표 둘 다 든 비밀번호는 문법상 못 씀 → '') */
+  function pwAttrOf(pw) {
+    if (!pw || /[\r\n]/.test(pw)) return '';
+    if (pw.indexOf('"') < 0) return '{pw="' + pw + '"}';
+    if (pw.indexOf("'") < 0) return "{pw='" + pw + "'}";
+    return '';
+  }
+  /**
+   * 원본 블록에 걸 비밀번호 속성: 글에 이미 있는 비밀번호 블록(마지막 것)의 비밀번호를 씀.
+   * 없으면 물어봄. 취소하거나 쓸 수 없는 비밀번호면 ''
+   */
+  function secretPwAttr() {
+    var blocks = window.nkBlocks ? window.nkBlocks.scan(postContent.value).filter(function(b) { return b.name === 'secret' && b.attrs.pw; }) : [];
+    if (blocks.length) return pwAttrOf(blocks[blocks.length - 1].attrs.pw);
+    var pw = window.prompt('원본 블록에 걸 비밀번호 (이 글의 다른 원본 블록도 같은 비밀번호를 씁니다)');
+    if (pw === null || pw === '') return '';
+    var attr = pwAttrOf(pw);
+    if (!attr) showAlert('비밀번호에 " 와 \' 를 함께 쓰거나 줄바꿈을 넣을 수 없어요.', true);
+    return attr;
   }
 
   /**
    * 가린 그림(publicPath) 바로 아래에 원본을 담은 비공개 블록을 넣음.
    * 원본은 대기 이미지로 두고, 저장할 때 블록 안 그림이라 비공개 저장소(_secrets/images)로 올라감.
    */
-  function insertOriginalSecret(publicPath, origFile) {
-    var origPath = publicPath.replace(/(\.[^.\/]+)?$/, function(ext) { return '-original' + (ext || '.' + fileExt(origFile)); });
+  function insertOriginalSecret(publicPath, origFile, pwAttr) {
+    // 확장자는 원본 파일 것 (가린 그림은 PNG로 바뀌었을 수 있음. 빌드가 확장자로 형식을 정함)
+    var origPath = publicPath.replace(/(\.[^.\/]+)?$/, '') + '-original.' + fileExt(origFile);
     if (pendingImages[origPath]) URL.revokeObjectURL(pendingImages[origPath].blobUrl);
     pendingImages[origPath] = { file: origFile, blobUrl: URL.createObjectURL(origFile), repoPath: 'public' + origPath, origFile: origFile, edit: null };
     var v = postContent.value, at = v.indexOf('](' + publicPath + ')');
     if (at < 0) return;
     var lineEnd = v.indexOf('\n', at);
     if (lineEnd < 0) lineEnd = v.length;
-    var block = '\n\n:::secret[원본 사진]' + lastSecretPwAttr() + '\n![원본](' + origPath + ')\n:::\n';
+    var block = '\n\n:::secret[원본 사진]' + pwAttr + '\n![원본](' + origPath + ')\n:::\n';
     replaceRangeUndoable(lineEnd, lineEnd, block);
     updatePreview();
     saveDraftSoon();
@@ -2468,7 +2492,7 @@ const metaOptions = {
     var titleEl = previewTitle;
     titleEl.textContent = title || '제목 없음';
     titleEl.classList.toggle('text-text-faint', !title);
-    previewDate.textContent = postDate;
+    previewDate.textContent = postDate.slice(0, 10); // 시각은 글 순서용이라 날짜만
     previewTags.textContent = tags.length ? '· ' + tags.map(function(t) { return '#' + t; }).join(' ') : '';
   }
 
