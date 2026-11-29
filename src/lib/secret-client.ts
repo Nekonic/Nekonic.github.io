@@ -121,8 +121,10 @@ function showPwForm(card: HTMLElement) {
     ok.disabled = true;
     ok.textContent = '확인 중...';
     try {
-      const kk = await pwBytes(input.value, card);
+      const pw = input.value;
+      const kk = await pwBytes(pw, card);
       await reveal(card, await openGcm(kk, card.dataset.wpw!));
+      unlockOthers(pw);
     } catch {
       setDesc(card, '비밀번호가 맞지 않습니다.', true);
       ok.disabled = false;
@@ -130,6 +132,31 @@ function showPwForm(card: HTMLElement) {
       input.select();
     }
   });
+}
+
+/**
+ * 한 블록을 비밀번호로 열면 같은 글의 다른 비밀번호 블록에도 그 비밀번호를 대 봄
+ * (사진마다 원본 블록이 있는 글에서 매번 입력하지 않게). 블록마다 솔트가 달라 Argon2id를 하나씩 계산하므로 차례로 돌림.
+ * 비밀번호는 이 함수 안에서만 쓰고 저장하지 않음. 맞지 않는 블록은 잠긴 채로 둠.
+ */
+let unlocking = false;
+async function unlockOthers(pw: string) {
+  if (unlocking) return;
+  unlocking = true;
+  try {
+    for (const card of Array.from(document.querySelectorAll<HTMLElement>('.secret-card[data-wpw]'))) {
+      if (!card.isConnected) continue;
+      const prev = card.querySelector('.secret-card-desc')?.textContent || '';
+      setDesc(card, '같은 비밀번호로 여는 중...');
+      try {
+        await reveal(card, await openGcm(await pwBytes(pw, card), card.dataset.wpw!));
+      } catch {
+        setDesc(card, prev);
+      }
+    }
+  } finally {
+    unlocking = false;
+  }
 }
 
 async function onOpen(card: HTMLElement) {
