@@ -26,8 +26,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
   return e;
 }
 
-function buildViewer(src: string, title: string) {
-  const name = decodeURIComponent(src.split('/').pop() || 'document.pdf');
+function buildViewer(src: string, title: string, fileName?: string) {
+  const name = fileName || decodeURIComponent(src.split('/').pop() || 'document.pdf'); // blob: 주소면 data-name
   const frame = el('figure', 'pdf-frame');
   const header = el('div', 'pdf-frame-header');
   const label = el('span', 'pdf-frame-title', title || name);
@@ -107,7 +107,7 @@ export function enhancePdfs(root: ParentNode, opts: { reuse?: boolean } = {}) {
     const cached = opts.reuse ? reused.get(src) : undefined;
     if (cached) { target.replaceWith(cached); return; }
 
-    const { frame, pages, info } = buildViewer(src, title);
+    const { frame, pages, info } = buildViewer(src, title, target.dataset.name);
     target.replaceWith(frame);
     if (opts.reuse) reused.set(src, frame);
 

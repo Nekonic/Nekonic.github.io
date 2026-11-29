@@ -5,20 +5,25 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build",
+    "build": "node scripts/secret-prepare.mjs && astro build && node scripts/check-build.mjs",
     "preview": "astro preview"
   },
   "dependencies": {
     "@astrojs/react": "^4.2.0",
     "@astrojs/tailwind": "^6.0.0",
     "astro": "^5.1.0",
+    "github-slugger": "^2.0.0",
+    "hash-wasm": "^4.13.0",
+    "hast-util-to-html": "^9.0.7",
     "katex": "^0.16.47",
+    "mdast-util-directive": "^3.2.1",
+    "micromark-extension-directive": "^3.0.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "tailwindcss": "^3.4.0",
-    "unist-util-visit": "^5.1.0"
+    "unist-util-visit": "^5.2.0"
   },
   "allowScripts": {
     "sharp@0.34.5": true,

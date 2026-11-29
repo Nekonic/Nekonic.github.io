@@ -20,3 +20,9 @@ _site/
 .idea/
 Gemfile.lock
 
+
+# 비공개 블록 원문 (Actions가 비공개 저장소에서 받아 둠)
+.secrets-repo/
+# 비공개 블록 PDF (빌드 전에 scripts/secret-prepare.mjs 가 만듦)
+public/_sf/
+public/_sr/

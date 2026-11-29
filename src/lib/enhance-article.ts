@@ -15,7 +15,7 @@ export function enhanceArticle(root: ParentNode) {
   });
   root.querySelectorAll<HTMLPreElement>('pre').forEach((pre) => {
     if (pre.parentElement?.classList.contains('code-frame')) return;
-    if (pre.closest('details')) return;
+    if (pre.closest('details:not(.md-details)')) return; // 로그용 details는 그대로, :::details 안은 코드 프레임
 
     const lang =
       pre.getAttribute('data-language') ||

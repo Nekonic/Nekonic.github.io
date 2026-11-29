@@ -124,3 +124,26 @@ export async function resolvePrivateImages(root: ParentNode, pat: string) {
     }),
   );
 }
+
+/** root 안의 비공개 PDF 자리(.pdf-embed data-src="/_private/...pdf")를 토큰으로 받아 blob 주소로 바꿉니다 (뷰어를 만들기 전에). */
+export async function resolvePrivatePdfs(root: ParentNode, pat: string) {
+  const els = Array.from(root.querySelectorAll<HTMLElement>(`.pdf-embed[data-src^="${PRIVATE_IMG_PREFIX}"]`));
+  await Promise.all(
+    els.map(async (el) => {
+      let src = el.getAttribute('data-src')!;
+      try { src = decodeURI(src); } catch {}
+      let url = imageCache.get(src);
+      if (!url) {
+        const path = `${PRIVATE_DIR}/${src.slice(PRIVATE_IMG_PREFIX.length)}`;
+        const r = await fetch(api(path.split('/').map(encodeURIComponent).join('/')), {
+          headers: authHeaders(pat, 'application/vnd.github.raw'),
+        }).catch(() => null);
+        if (!r || !r.ok) return;
+        url = URL.createObjectURL(new Blob([await r.blob()], { type: 'application/pdf' }));
+        imageCache.set(src, url);
+      }
+      el.setAttribute('data-src', url);
+      el.setAttribute('data-name', src.split('/').pop() || 'document.pdf');
+    }),
+  );
+}

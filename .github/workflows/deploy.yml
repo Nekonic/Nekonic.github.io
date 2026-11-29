@@ -23,6 +23,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # 비공개 블록 원문 (Nekonic.github.io.data/_secrets). 빌드 때 암호화해서 사이트 결과물에만 넣음.
+      # 시크릿 DATA_TOKEN: 비공개 저장소 Contents 읽기 전용 토큰. 없으면 비공개 블록은 잠금 카드만 나감.
+      - name: Checkout private blocks
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: Nekonic/Nekonic.github.io.data
+          token: ${{ secrets.DATA_TOKEN }}
+          path: .secrets-repo
+          sparse-checkout: _secrets
+          persist-credentials: false
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:

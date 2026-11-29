@@ -22,6 +22,8 @@ interface Props {
   status?: string[];
   /** 본문 여백 없이 에디터 영역을 꽉 채움 (글쓰기 화면 등) */
   bleed?: boolean;
+  /** 광고를 넣지 않음 (비공개 블록이 있는 글: 링크의 키가 광고 요청에 섞이지 않게) */
+  noAds?: boolean;
 }
 
 const {
@@ -34,10 +36,11 @@ const {
   tree = false,
   status = ['UTF-8', 'LF'],
   bleed = false,
+  noAds = false,
 } = Astro.props;
 const pathname = Astro.url.pathname.replace(/\/$/, '') || '/';
 // 광고는 공개 페이지에만 (글쓰기·비밀글·메모 화면 제외)
-const showAds = !['/write', '/compose', '/secret', '/memos'].some((p) => pathname.startsWith(p));
+const showAds = !noAds && !['/write', '/compose', '/secret', '/memos'].some((p) => pathname.startsWith(p));
 
 // 왼쪽 줄의 폴더 아이콘은 Home 링크 대신 Project 트리를 열고 닫음
 const navItems = [
@@ -82,6 +85,15 @@ const hasAside = Astro.slots.has('aside');
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content={description} />
   <title>{title} | Nekonic</title>
+  <!-- 비공개 블록 공유 링크의 키(#k=…)는 다른 스크립트(댓글·광고)가 주소를 읽기 전에 주소창에서 빼서 이 탭에만 보관 -->
+  <script is:inline>
+    (function() {
+      var m = /(?:^#|[#&])k=([A-Za-z0-9_-]{20,})/.exec(location.hash);
+      if (!m) return;
+      try { sessionStorage.setItem('nk-secret-key:' + location.pathname, m[1]); } catch (e) {}
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+    })();
+  </script>
   <!-- 테마: 고른 값(nk-theme: light/dark)이 없으면 시스템 설정을 따름. 그리기 전에 정해서 깜빡이지 않게 -->
   <script is:inline>
     (function() {
