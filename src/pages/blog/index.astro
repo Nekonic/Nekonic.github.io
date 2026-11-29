@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../../components/Icon.astro';
+import PostRow from '../../components/PostRow.astro';
 import { getCollection } from 'astro:content';
 import { getDateFromId, toArray, categoryStyle, HSKF_CATEGORIES, HSKF_ICONS, HSKF_SET, hskfLabel, catLabel, topicCat } from '../../lib/utils';
 
@@ -17,15 +18,23 @@ const posts = allPosts
       cats,
       shown: [cats.find((c) => HSKF_SET.has(c)), topicCat(cats)].filter((c, i, a) => c && a.indexOf(c) === i) as string[], // HSKF 분류 먼저
       tags,
+      series: post.data.series,
     };
   })
   .sort((a, b) => b.date.valueOf() - a.date.valueOf());
 
-const years = new Map<number, typeof posts>();
+// 연재(series)는 마지막 편 자리에 한 줄로 접고, 펼치면 1편부터 차례대로
+type Post = (typeof posts)[number];
+type Item = { kind: 'post'; p: Post } | { kind: 'series'; name: string; parts: Post[] };
+const seriesParts = new Map<string, Post[]>();
+for (const p of posts) if (p.series) seriesParts.set(p.series, [...(seriesParts.get(p.series) ?? []), p]);
+const years = new Map<number, Item[]>();
 for (const p of posts) {
+  const parts = p.series ? seriesParts.get(p.series)! : null;
+  if (parts && parts.length > 1 && parts[0] !== p) continue; // 최신순이라 parts[0]이 마지막 편
   const y = p.date.getFullYear();
   if (!years.has(y)) years.set(y, []);
-  years.get(y)!.push(p);
+  years.get(y)!.push(parts && parts.length > 1 ? { kind: 'series', name: p.series!, parts: [...parts].reverse() } : { kind: 'post', p });
 }
 
 const catCounts = new Map<string, number>();
@@ -117,30 +126,28 @@ const mmdd = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String
       <details open={i < 2} class="year-group group/year">
         <summary class="list-none cursor-pointer px-2.5 py-1.5 flex items-center gap-2 font-mono text-xs font-medium text-text-secondary border-b border-borderSubtle hover:text-text-primary">
           <Icon name="chevron-right" size={12} class="transition-transform group-open/year:rotate-90" />
-          {year} <span class="text-text-faint">· <span class="year-count">{list.length}</span></span>
+          {year} <span class="text-text-faint">· <span class="year-count">{list.reduce((n, it) => n + (it.kind === 'post' ? 1 : it.parts.length), 0)}</span></span>
         </summary>
         <div class="flex flex-col pt-1">
-          {list.map((p) => (
-            <a
-              href={`/blog/${p.id}`}
-              class="post-row grid grid-cols-[52px_minmax(0,1fr)] sm:grid-cols-[64px_minmax(0,1fr)_auto] gap-x-4 gap-y-1 items-center px-2.5 py-2.5 rounded-md hover:bg-accent/15 transition-colors"
-              data-search={searchKey(p)}
-              data-cats={JSON.stringify(p.cats)}
-              data-tags={JSON.stringify(p.tags)}
-            >
-              <span class="font-mono text-xs text-text-secondary">{mmdd(p.date)}</span>
-              <span class="text-sm font-medium text-text-primary line-clamp-2 sm:truncate">{p.title}</span>
-              <span class="col-start-2 sm:col-start-auto flex flex-wrap md:flex-nowrap items-center gap-1.5 font-mono text-[11px] min-w-0">
-                {p.shown[0] && <span class="px-1.5 py-0.5 rounded whitespace-nowrap" style={`background:${categoryStyle(p.shown[0]).chipBg};color:${categoryStyle(p.shown[0]).chipText}`}>{catLabel(p.shown[0])}</span>}
-                {p.shown[1] && <span class="px-1.5 py-0.5 rounded whitespace-nowrap bg-secondary text-text-body hidden sm:inline">{catLabel(p.shown[1])}</span>}
-                {p.tags.length > 0 && (
-                  <span class="flex flex-wrap md:flex-nowrap gap-x-1.5 min-w-0 md:overflow-hidden whitespace-nowrap py-0.5 text-text-secondary">
-                    {p.tags.map((t) => <span class="row-tag shrink-0 rounded-sm hover:text-accent hover:underline underline-offset-2 focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent" role="button" tabindex="0" data-tag={t} title={`#${t} 글만 보기`}>#{t}</span>)}
+            {list.map((item) => item.kind === 'post' ? (
+              <PostRow p={item.p} search={searchKey(item.p)} />
+            ) : (
+              <details class="series-group group/series">
+                <summary class="series-head list-none cursor-pointer grid grid-cols-[52px_minmax(0,1fr)] sm:grid-cols-[64px_minmax(0,1fr)_auto] gap-x-4 gap-y-1 items-center px-2.5 py-2.5 rounded-md hover:bg-accent/15 transition-colors">
+                  <span class="font-mono text-xs text-text-secondary">{mmdd(item.parts.at(-1)!.date)}</span>
+                  <span class="flex items-center gap-2 min-w-0 text-sm font-medium text-text-primary">
+                    <Icon name="chevron-right" size={12} class="shrink-0 text-text-secondary transition-transform group-open/series:rotate-90" />
+                    <span class="truncate">{item.name}</span>
                   </span>
-                )}
-              </span>
-            </a>
-          ))}
+                  <span class="col-start-2 sm:col-start-auto flex items-center gap-1.5 font-mono text-[11px] text-text-secondary">
+                    <span class="px-1.5 py-0.5 rounded bg-secondary text-text-body whitespace-nowrap">연재 · <span class="series-count">{item.parts.length}</span>편</span>
+                  </span>
+                </summary>
+                <div class="flex flex-col ml-[18px] sm:ml-[30px] pl-2 border-l border-borderSubtle">
+                  {item.parts.map((p) => <PostRow p={p} search={searchKey(p)} inSeries />)}
+                </div>
+              </details>
+            ))}
         </div>
       </details>
     ))}
@@ -226,6 +233,15 @@ const mmdd = (d: Date) => `${String(d.getMonth() + 1).padStart(2, '0')}-${String
         if (ok) visible++;
       });
       total += visible;
+      // 연재 묶음: 맞는 편이 없으면 숨기고, 거르는 중에는 펼쳐서 맞는 편을 보여 줌
+      group.querySelectorAll<HTMLDetailsElement>('.series-group').forEach((sg) => {
+        const n = Array.from(sg.querySelectorAll<HTMLElement>('.post-row')).filter((r) => r.style.display !== 'none').length;
+        sg.style.display = n ? '' : 'none';
+        const sc = sg.querySelector('.series-count');
+        if (sc) sc.textContent = String(n);
+        if (filtering) sg.open = n > 0;
+        else if (wasFiltering) sg.open = false;
+      });
       if (group.id === 'privateGroup') {
         if (group.dataset.loaded) group.style.display = visible ? '' : 'none';
         privateCount.textContent = group.dataset.loaded ? `· ${visible}` : '';

@@ -11,17 +11,21 @@ export async function getStaticPaths() {
   const posts = (await getCollection('blog')).sort(
     (a, b) => getDateFromId(b.id, b.data.date).valueOf() - getDateFromId(a.id, a.data.date).valueOf(),
   );
+  // 연재: 같은 series 글을 오래된 순으로
+  const seriesOf = (name?: string) => name ? posts.filter((p) => p.data.series === name).reverse().map((p) => ({ id: p.id, title: p.data.title })) : [];
   return posts.map((post, i) => ({
     params: { slug: post.id },
     props: {
       post,
+      series: seriesOf(post.data.series),
       newer: i > 0 ? { id: posts[i - 1].id, title: posts[i - 1].data.title } : null,
       older: i < posts.length - 1 ? { id: posts[i + 1].id, title: posts[i + 1].data.title } : null,
     },
   }));
 }
 
-const { post, newer, older } = Astro.props;
+const { post, newer, older, series } = Astro.props;
+const seriesIndex = series.findIndex((s) => s.id === post.id);
 const { Content, headings } = await render(post);
 const date = getDateFromId(post.id, post.data.date);
 const tags = toArray(post.data.tags);
@@ -66,6 +70,25 @@ const year = String(date.getFullYear());
         </ul>
       )}
     </header>
+
+    {series.length > 1 && (
+      <details class="series-box group/sbox mb-8 rounded-lg border border-borderSubtle bg-secondary/40" open={series.length <= 8}>
+        <summary class="list-none cursor-pointer flex items-center gap-2 px-4 py-3 text-sm">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-text-secondary transition-transform group-open/sbox:rotate-90" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          <span class="font-semibold text-text-strong truncate">{post.data.series}</span>
+          <span class="ml-auto shrink-0 font-mono text-xs text-text-secondary">{seriesIndex + 1} / {series.length}</span>
+        </summary>
+        <ol class="flex flex-col pb-2 px-2">
+          {series.map((s, i) => (
+            <li>
+              {i === seriesIndex
+                ? <span aria-current="page" class="block px-2 py-1.5 rounded-md bg-accent/15 text-sm font-medium text-text-strong">{s.title}</span>
+                : <a href={`/blog/${s.id}`} class="block px-2 py-1.5 rounded-md text-sm text-text-body hover:bg-accent/10 hover:text-text-primary transition-colors">{s.title}</a>}
+            </li>
+          ))}
+        </ol>
+      </details>
+    )}
 
     {headings.length >= 3 && <TableOfContents headings={headings} variant="inline" />}
 

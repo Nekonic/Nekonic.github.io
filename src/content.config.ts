@@ -8,7 +8,9 @@ const blog = defineCollection({
     date: z.coerce.date().optional(),
     categories: z.union([z.string(), z.array(z.string())]).optional(),
     tags: z.union([z.string(), z.array(z.string())]).optional(),
-    layout: z.string().optional()
+    layout: z.string().optional(),
+    // 연재 글 묶음 이름. 같은 이름끼리 글 목록에서 한 줄로 접히고, 글 위에 차례가 붙음 (순서는 날짜순)
+    series: z.string().optional()
   })
 });
 

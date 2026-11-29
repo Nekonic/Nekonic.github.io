@@ -14,7 +14,9 @@ const postList = allPosts.map(p => ({
   title: p.data.title,
   categories: p.data.categories,
   tags: p.data.tags,
-  date: p.data.date ? new Date(p.data.date).toISOString().substring(0, 10) : '',
+  // 시각이 있는 날짜(같은 날 여러 글의 순서용)는 시각까지 넘김
+  date: p.data.date ? ((iso) => iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.replace('.000Z', 'Z'))(new Date(p.data.date).toISOString()) : '',
+  series: p.data.series || '',
   body: p.body || ''
 })).sort((a, b) => b.id.localeCompare(a.id));
 
@@ -552,6 +554,7 @@ const metaOptions = {
     return {
       title: field('title').replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1').replace(/\\"/g, '"'),
       date: field('date').replace(/^["']|["']$/g, ''),
+      series: field('series').replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1').replace(/\\"/g, '"'),
       categories: list(field('categories')),
       tags: list(field('tags')),
       body: m ? text.slice(m[0].length) : text
@@ -595,6 +598,7 @@ const metaOptions = {
       postTitle.value = parsed.title;
       postCategories.value = parsed.categories;
       postTags.value = parsed.tags;
+      postSeries = parsed.series;
       postSlug.value = id + '.md';
       setEditor(parsed.body.trim(), parsed.date);
       setDiffBase('비밀글 ' + id + '.md');
@@ -2475,11 +2479,16 @@ const metaOptions = {
   })();
 
   var postDate = TODAY; // 에디터 frontmatter의 date (저장 시 사용)
+  var postSeries = ''; // 에디터 frontmatter의 series (연재 묶음 이름, 없으면 줄을 쓰지 않음)
 
-  /** '2023-4-14…' 처럼 월·일이 한 자리여도 YYYY-MM-DD로. 날짜가 없으면 오늘 */
+  /** '2023-4-14…' 처럼 월·일이 한 자리여도 YYYY-MM-DD로. 시각(T12:01:00+09:00 등)이 있으면 그대로 둠. 날짜가 없으면 오늘 */
   function normDate(v) {
-    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v || '');
-    return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : TODAY;
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})(T[0-9:.]+(?:Z|[+-]\d{2}:?\d{2})?)?/.exec(v || '');
+    return m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') + (m[4] || '') : TODAY;
+  }
+  /** frontmatter의 series 줄 (없으면 빈 문자열) */
+  function fmSeries() {
+    return postSeries ? 'series: "' + postSeries.replace(/"/g, '\\"') + '"\n' : '';
   }
 
   function fmHeader(date) {
@@ -2488,6 +2497,7 @@ const metaOptions = {
     if (/^["']/.test(t)) t = '"' + t.replace(/"/g, '\\"') + '"';
     return '---\n'
       + 'title: ' + t + '\n'
+      + fmSeries()
       + 'date: ' + normDate(date) + '\n'
       + 'categories: ' + fmArray(splitList(postCategories.value)) + '\n'
       + 'tags: ' + fmArray(splitList(postTags.value)) + '\n'
@@ -2650,6 +2660,7 @@ const metaOptions = {
     postCategories.value = parsed.categories;
     postTags.value = parsed.tags;
     postDate = normDate(parsed.date);
+    postSeries = parsed.series;
     if (titleChanged) postTitle.dispatchEvent(new Event('input')); // 새 글이면 파일명 자동 생성
     return parsed.body.replace(/^\s*\n/, '');
   }
@@ -2981,6 +2992,7 @@ const metaOptions = {
       postTitle.value = '';
       postCategories.value = '';
       postTags.value = '';
+      postSeries = '';
       postSlug.value = TODAY + '-new-post.md'; // 처음 열었을 때와 같게
       updateTabName();
       setEditor('');
@@ -3000,6 +3012,7 @@ const metaOptions = {
       postTitle.value = selected.title || '';
       postCategories.value = Array.isArray(selected.categories) ? selected.categories.join(', ') : (selected.categories || '');
       postTags.value = Array.isArray(selected.tags) ? selected.tags.join(', ') : (selected.tags || '');
+      postSeries = selected.series || '';
       // id는 소문자로 바뀐 값이라 실제 파일명(selected.file)으로 저장해야 같은 파일을 수정함
       var file = selected.file || selected.id + '.md';
       postSlug.value = file;
@@ -3178,6 +3191,7 @@ const metaOptions = {
     // Construct Frontmatter (date는 에디터 frontmatter 값)
     var frontmatter = '---\n';
     frontmatter += 'title: "' + title.replace(/"/g, '\\"') + '"\n';
+    frontmatter += fmSeries();
     frontmatter += 'date: ' + postDate + '\n';
     if (categories) {
       frontmatter += 'categories: ' + fmArray(splitList(categories)) + '\n';
