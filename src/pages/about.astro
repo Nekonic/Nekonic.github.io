@@ -2,15 +2,15 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
 import { timeline } from '../data/timeline';
-import { categoryStyle, HSKF_PREFIX, HSKF_CATEGORIES, hskfLabel } from '../lib/utils';
+import { categoryStyle, HSKF_PREFIX, HSKF_CATEGORIES, hskfLabel, toArray } from '../lib/utils';
 
 const posts = await getCollection('blog');
-const postHref = (name?: string) => {
-  if (!name) return undefined;
+const findPost = (name: string) => {
   const p = posts.find((x) => x.filePath?.replace(/\\/g, '/').endsWith('/' + name + '.md'));
   if (!p) throw new Error('timeline: 글을 찾을 수 없음 ' + name);
-  return `/blog/${p.id}`;
+  return p;
 };
+const postHref = (name?: string) => (name ? `/blog/${findPost(name).id}` : undefined);
 const pad = (n: string | number) => String(n).padStart(2, '0');
 // 최신순 정렬. 월만 있으면 1일, 연도만 있으면 1월 1일로 보고, 같은 날은 파일 순서 유지
 const sortKey = (d: string) => (d + '-01-01').slice(0, 10);
@@ -25,19 +25,23 @@ const items = sorted.map((t) => {
     t.url && { href: t.url, label: 'GitHub' },
     t.link && { href: t.link, label: '링크' },
     t.post && { href: postHref(t.post)!, label: '글' },
+    ...(t.more ?? []).map((m) => ({ href: postHref(m.post)!, label: m.label })),
     evidence && { href: evidence, label: '증빙' },
   ].filter(Boolean).map((l) => ({ ...(l as { href: string; label: string }), external: /^(https?:|\/assets\/)/.test((l as { href: string }).href) })); // 외부 주소와 블로그 안의 증빙 파일은 새 탭
+  // 태그: 직접 적은 게 없으면 글의 태그 앞 3개
+  const tags = t.tags ?? (t.post ? toArray(findPost(t.post).data.tags).slice(0, 3) : []);
   return {
-    ...t, year,
+    ...t, year, tags, cat,
     when: t.when ?? (day ? `${month}.${day}${t.end ? '–' + pad(t.end) : ''}` : `${month}월`),
     label: hskfLabel(cat), style: categoryStyle(cat), links,
   };
 });
 // 그래프: 메인 줄기(X0) + 기간 활동 브랜치 줄(LANE_W 간격)
-const X0 = 10, LANE_W = 16, GRAPH_W = X0 + LANE_W * 4 + 10; // 동시에 이어지는 기간 활동 최대 4개 (KUCIS·FSL·vibe·HSKF)
+const X0 = 10, LANE_W = 14, GRAPH_W = X0 + LANE_W * 5 + 10; // 처음 그릴 때 폭. 실제 폭은 스크립트가 쓰는 줄 수로 다시 맞춤 (--gw)
 const byId = new Map(items.filter((t) => t.id).map((t) => [t.id!, t]));
 const usedBy = (id?: string) => (id ? items.filter((t) => t.uses === id) : []);
 const years = [...new Set(items.map((t) => t.year))];
+const catCount = (c: string) => items.filter((t) => t.cat === c).length;
 ---
 
 <BaseLayout title="About" description="About Nekonic">
@@ -112,13 +116,18 @@ const years = [...new Set(items.map((t) => t.year))];
             ))}
           </div>
         </div>
-        <div class="flex flex-wrap gap-x-3 gap-y-1 mb-2 text-[11px] text-text-secondary">
-          {HSKF_CATEGORIES.map((c) => (
-            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style={`background:${categoryStyle(c).tile}`}></span>{hskfLabel(c)}</span>
+        <div id="tlCats" role="group" aria-label="분류" class="flex flex-wrap gap-1.5 mb-2 text-[11px]">
+          {HSKF_CATEGORIES.filter((c) => catCount(c)).map((c) => (
+            <button type="button" data-cat={c} aria-pressed="false" title={`${hskfLabel(c)}만 보기`}
+              class="inline-flex items-center gap-1.5 h-6 px-2 rounded-full border border-border/70 text-text-secondary hover:text-text-primary hover:border-borderHover aria-pressed:text-text-strong"
+              style={`--c:${categoryStyle(c).tile}`}>
+              <span class="w-2 h-2 rounded-full" style="background:var(--c)"></span>{hskfLabel(c)}<span class="tabular-nums opacity-60">{catCount(c)}</span>
+            </button>
           ))}
         </div>
-        <div id="tlWrap" class="relative" data-x0={X0} data-lane-w={LANE_W}>
+        <div id="tlWrap" class="relative" data-x0={X0} data-lane-w={LANE_W} style={`--gw:${GRAPH_W}px`}>
           <svg id="tlSvg" class="absolute left-0 top-0 pointer-events-none overflow-visible z-[1]" width={GRAPH_W} height="0" aria-hidden="true"></svg>
+          <p id="tlEmpty" class="hidden py-8 text-center text-xs text-text-muted">이 조건에 맞는 활동이 없어요</p>
           <ol id="tlList" class="relative">
             {items.map((t, i) => {
               const [main, ...extra] = t.links;
@@ -129,19 +138,20 @@ const years = [...new Set(items.map((t) => t.year))];
               return (
                 <>
                   {(i === 0 || items[i - 1].year !== t.year) && (
-                    <li data-year={t.year} data-head class="flex items-end gap-3 pt-5 pb-2" style={`padding-left:${GRAPH_W + 8}px`}>
+                    <li data-year={t.year} data-head class="flex items-end gap-3 pt-5 pb-2" style="padding-left:calc(var(--gw) + 8px)">
                       <span class="text-[13px] font-bold tabular-nums text-text-strong">{t.year}</span>
                       <span class="flex-1 h-px mb-[7px] bg-border"></span>
                     </li>
                   )}
-                  <li data-year={t.year} data-row data-key={sortKey(t.date)} data-color={t.style.tile}
+                  <li data-year={t.year} data-cat={t.cat} data-row data-key={sortKey(t.date)} data-color={t.style.tile}
                     data-id={t.id} data-until={t.until} data-branch={t.branch} data-uses={t.uses}
                     data-used={usedBy(t.id).length ? '' : undefined}
                     class="flex items-center py-[3px] transition-opacity">
-                    <span class="relative shrink-0 self-stretch" style={`width:${GRAPH_W}px`}></span>
-                    <span class="hidden sm:block w-[70px] shrink-0 pl-2 text-xs tabular-nums text-text-muted">{t.when}</span>
+                    <span class="relative shrink-0 self-stretch" style="width:var(--gw)"></span>
+                    <span class="hidden sm:block w-[78px] shrink-0 pl-1 pr-2 text-[11px] leading-tight tabular-nums text-text-muted whitespace-nowrap">{t.when}</span>
                     <div class:list={['tl-card relative flex-1 min-w-0 ml-2 sm:ml-0 px-3 py-2 rounded-[10px] transition', main && 'group hover:brightness-125 [html[data-theme=light]_&]:hover:brightness-95 focus-within:outline focus-within:outline-2 focus-within:outline-accent']}
-                      style={`background:linear-gradient(90deg,${t.style.chipBg},transparent 75%)`}>
+                      style={`background:linear-gradient(90deg,${t.style.chipBg},transparent 85%)`}>
+                      <span class="absolute left-0 top-2 bottom-2 w-[2px] rounded-full" style={`background:${t.style.tile}`}></span>
                       {main ? (
                         <a href={main.href} {...ext(main.external)} title={`${main.label} 열기`}
                           class="block text-sm leading-snug text-text-primary group-hover:text-text-strong break-keep focus:outline-none after:absolute after:inset-0 after:rounded-[10px]">{t.title}</a>
@@ -168,6 +178,10 @@ const years = [...new Set(items.map((t) => t.year))];
                           </a>
                         )}
                         {t.note && <span class="text-text-muted">· {t.note}</span>}
+                        {t.tags.map((tag, k) => (
+                          <a href={`/blog/?tag=${encodeURIComponent(tag)}`} title={`#${tag} 글 보기`}
+                            class:list={['relative z-10 font-mono text-[10.5px] text-text-muted/80 hover:text-accent hover:underline underline-offset-2', k === 0 && 'ml-1']}>#{tag}</a>
+                        ))}
                       </span>
                     </div>
                   </li>
@@ -185,6 +199,9 @@ const years = [...new Set(items.map((t) => t.year))];
   const wrap = document.getElementById('tlWrap')!;
   const svg = document.getElementById('tlSvg') as unknown as SVGSVGElement;
   const tabs = document.querySelectorAll<HTMLButtonElement>('#tlTabs button');
+  const catBtns = document.querySelectorAll<HTMLButtonElement>('#tlCats button');
+  const empty = document.getElementById('tlEmpty')!;
+  let activeYear = '', activeCat = '';
   const allLis = document.querySelectorAll<HTMLElement>('#tlList li');
   const rowEls = [...document.querySelectorAll<HTMLElement>('#tlList li[data-row]')];
   const X0 = Number(wrap.dataset.x0), LW = Number(wrap.dataset.laneW);
@@ -235,6 +252,7 @@ const years = [...new Set(items.map((t) => t.year))];
       const until = li.dataset.until;
       const allUsers = li.hasAttribute('data-used') ? rowEls.filter((o) => o.dataset.uses === li.dataset.id) : [];
       if (!until && !allUsers.length) return;
+      if (activeCat && li.dataset.cat !== activeCat) return; // 분류 필터로 숨긴 기간 활동은 줄도 안 그림
       const startKey = li.dataset.key!;
       const endKey = allUsers.length ? allUsers.map((o) => o.dataset.key!).sort().at(-1)! : until === 'now' ? '9999' : until!;
       if (endKey < minKey || startKey > maxKey) return; // 보이는 기간과 겹치지 않음
@@ -260,6 +278,9 @@ const years = [...new Set(items.map((t) => t.year))];
       while (all.some((o) => o !== b && o.lane === lane && !(o.end > b.y0 + R || o.y0 + R < b.end))) lane++;
       b.lane = lane;
     });
+    // 쓰는 줄 수만큼 그래프 폭을 맞춤 (줄이 날짜 칸을 덮지 않게). 폭이 바뀌면 행 위치가 그대로라 다시 그릴 필요 없음
+    const lanes = Math.max(1, ...branches.map((b) => b.lane));
+    wrap.style.setProperty('--gw', `${X0 + LW * lanes + 12}px`);
 
     branches.forEach((b, k) => {
       const x = X0 + LW * b.lane, y0 = b.y0, y1 = b.end, c = b.color;
@@ -311,12 +332,31 @@ const years = [...new Set(items.map((t) => t.year))];
     li.addEventListener('focusout', (e) => { if (!li.contains(e.relatedTarget as Node)) { focus = null; draw(); } });
   });
 
-  tabs.forEach((tab) => tab.addEventListener('click', () => {
-    const year = tab.dataset.year;
-    tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
-    // 연도 하나만 볼 때는 연도 제목도 숨깁니다 (탭에 이미 보임). hidden 속성은 flex 클래스에 덮여서 클래스로 숨깁니다
-    allLis.forEach((r) => r.classList.toggle('hidden', !!year && (r.dataset.year !== year || r.hasAttribute('data-head'))));
+  // 연도·분류 필터. 연도 하나만 볼 때는 연도 제목도 숨깁니다 (탭에 이미 보임). hidden 속성은 flex 클래스에 덮여서 클래스로 숨깁니다
+  function applyFilter() {
+    rowEls.forEach((r) => r.classList.toggle('hidden', (!!activeYear && r.dataset.year !== activeYear) || (!!activeCat && r.dataset.cat !== activeCat)));
+    allLis.forEach((h) => {
+      if (!h.hasAttribute('data-head')) return;
+      const any = rowEls.some((r) => r.dataset.year === h.dataset.year && !r.classList.contains('hidden'));
+      h.classList.toggle('hidden', !!activeYear || !any);
+    });
+    empty.classList.toggle('hidden', rowEls.some((r) => !r.classList.contains('hidden')));
     draw();
+  }
+  tabs.forEach((tab) => tab.addEventListener('click', () => {
+    activeYear = tab.dataset.year ?? '';
+    tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === tab)));
+    applyFilter();
+  }));
+  catBtns.forEach((btn) => btn.addEventListener('click', () => {
+    activeCat = activeCat === btn.dataset.cat ? '' : btn.dataset.cat!;
+    catBtns.forEach((b) => {
+      const on = b.dataset.cat === activeCat;
+      b.setAttribute('aria-pressed', String(on));
+      b.style.borderColor = on ? 'var(--c)' : '';
+      b.style.background = on ? 'color-mix(in srgb, var(--c) 18%, transparent)' : '';
+    });
+    applyFilter();
   }));
   new ResizeObserver(draw).observe(wrap);
   document.fonts?.ready.then(draw);
