@@ -51,3 +51,18 @@ export function containerExtension(opts = {}) {
     },
   };
 }
+
+/**
+ * marked의 취소선을 ~~ 두 개일 때만 적용 (블로그 빌드의 remark-gfm singleTilde:false 와 맞춤).
+ * 물결표 하나는 "10:00~17:00" 같은 범위 표기라서 취소선으로 바꾸지 않는다.
+ * undefined를 돌려줘야 marked가 기본(물결표 하나 허용) 처리로 넘어가지 않음.
+ */
+export const doubleTildeDel = {
+  tokenizer: {
+    del(src) {
+      const m = /^~~(?=[^\s~])([\s\S]*?[^\s~])~~(?=[^~]|$)/.exec(src);
+      if (m) return { type: 'del', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) };
+      return undefined;
+    },
+  },
+};

@@ -448,7 +448,7 @@ const metaOptions = {
   import { pdfMarkdownToHtml } from '../lib/pdf-embed-html.mjs';
   import { IMG_WITH_ATTR, imgAttrClasses } from '../lib/image-attrs.mjs';
   import { scanBlocks, toPublic, fromPublic, hasPlaceholder, placeholderNumbers } from '../lib/md-blocks.mjs';
-  import { containerExtension } from '../lib/md-blocks-marked.mjs';
+  import { containerExtension, doubleTildeDel } from '../lib/md-blocks-marked.mjs';
   import { slug as ghSlug } from 'github-slugger';
   import { enhancePdfs } from '../lib/pdf-embed';
   import katex from 'katex';
@@ -459,7 +459,7 @@ const metaOptions = {
   (window as any).nkImg = { re: IMG_WITH_ATTR, cls: imgAttrClasses }; // 이미지 표시 문법 (글 화면과 같은 규칙)
   // :::details·:::note·:::secret 블록 (글 화면과 같은 규칙) + 비공개 블록 나누기·글 id
   const mk = (window as any).marked;
-  if (mk && !mk.__nkBlocks) { mk.__nkBlocks = true; mk.use({ extensions: [containerExtension({ secret: 'preview' })] }); }
+  if (mk && !mk.__nkBlocks) { mk.__nkBlocks = true; mk.use({ extensions: [containerExtension({ secret: 'preview' })] }); mk.use(doubleTildeDel); } // ~ 하나는 취소선 아님
   (window as any).nkBlocks = { scan: scanBlocks, toPublic, fromPublic, hasPlaceholder, placeholderNumbers, slug: ghSlug };
   // highlight.js·토큰 규칙이 준비됐으니 에디터·미리보기를 한 번 다시 그림
   if (typeof (window as any).updatePreview === 'function') (window as any).updatePreview();
