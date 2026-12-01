@@ -29,7 +29,7 @@ export interface TimelineItem {
 }
 
 export const timeline: TimelineItem[] = [
-  { date: '2026-11-28', cat: 'CTF/Wargame', title: 'N0v4CTF 2026 참가 (CaffeineAddiction 팀)', post: '2026-11-28-n0v4ctf-2026-caffeineaddiction-팀-참가-후기', tags: ['ctf', 'pwnable', 'bof'] },
+  { date: '2026-11-28', branch: 'hskf', cat: 'CTF/Wargame', title: 'N0v4CTF 2026 참가 (CaffeineAddiction 팀)', post: '2026-11-28-n0v4ctf-2026-caffeineaddiction-팀-참가-후기', tags: ['ctf', 'pwnable', 'bof'] },
   { date: '2026-11-27', end: '28', cat: '공모전/자격증', title: 'KISA [중급] 방화벽과 웹 애플리케이션 방화벽(FW, WAF) 수료 (14시간)', post: '2026-11-27-KISA_FW_WAF1', more: [{ label: '2일차', post: '2026-11-28-KISA_FW_WAF2' }], evidence: '/assets/file/cert/kisa-fw-waf-2026.pdf', tags: ['kisa', 'firewall', 'waf'] },
   { date: '2026-11-10', cat: '논문/컨퍼런스', title: '전북정보보호지원센터 정보보호 교육', post: '2026-11-11-전북정보보호지원센터-정보보호-교육' },
   { date: '2026-11-04', end: '05', cat: '논문/컨퍼런스', title: '부산 사이버보안 컨퍼런스 부스 운영', uses: 'vibe', post: '2026-11-08-부산-사이버보안-컨퍼런스-부스운영-후기' },
@@ -57,8 +57,6 @@ export const timeline: TimelineItem[] = [
   { date: '2025-07-18', end: '20', branch: 'kucis', cat: 'CTF/Wargame', title: '2025 KUCIS CTF 본선 3 solve', evidence: '2025/KUCIS CTF 참여확인증.pdf' },
   { date: '2025-05-16', branch: 'kucis', cat: '논문/컨퍼런스', title: 'KUCIS 네트워킹 데이', evidence: '2025/[KISIA] 2025 KUCIS 네트워킹 데이 참가확인증_김영빈.pdf' },
   { date: '2025-05-16', until: 'now', id: 'kucis', short: 'KUCIS', chip: '2025.05 ~', cat: '논문/컨퍼런스', title: 'KUCIS 대학정보보호동아리 활동 (2025 · 2026)' },
-  { date: '2026-07-26', cat: '공모전/자격증', title: 'Claude Cyber Verification Program 승인', post: '2026-10-12-claude-cyber-verification-program' },
-  { date: '2024-10-23', when: '10–11월', cat: '개발', title: 'Minecraft Stock Plugin [게임 내 주식·화폐 플러그인]', post: '2024-10-23-1Stock_Plugin', more: [{ label: '2편', post: '2024-10-26-2Stock_Plugin' }, { label: '3편', post: '2024-11-10-3Stock_Plugin' }] },
   { date: '2024-12', cat: '공모전/자격증', title: '정보처리기능사' },
   { date: '2023-12', cat: '공모전/자격증', title: 'SW·AI 창의 아이디어 공모전 장려상', evidence: '2023/IOT와 함께하는 지능형 에너지 관리 시스템.pdf' },
   { date: '2023-11', cat: '공모전/자격증', title: '호남제일고 일본문화탐구보고회 은상', evidence: '2023/2023 일본문화탐구보고회.pdf' },
