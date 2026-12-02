@@ -66,19 +66,20 @@ export function toArray(value?: string | string[]): string[] {
  * 같은 이름은 항상 같은 색이 나오도록 이름을 해시합니다.
  * chipBg·chipText는 CSS light-dark()로 테마마다 다름: 어두운 테마는 섬 바탕(#181a1c)에 tile 18%,
  * 밝은 테마는 흰 바탕에 tile 14% 바탕 + tile을 어둡게 한 글자.
+ * CTF는 링크 파랑과 겹치지 않게 청록, 노랑은 흰 바탕 대비 3:1 넘게 조금 어둡게.
  */
 const theme = (tile: string, darkBg: string, darkText: string) => ({
   tile,
   chipBg: `light-dark(color-mix(in srgb, ${tile} 14%, #fff), ${darkBg})`,
-  chipText: `light-dark(color-mix(in srgb, ${tile} 72%, #000), ${darkText})`,
+  chipText: `light-dark(color-mix(in srgb, ${tile} 66%, #000), ${darkText})`,
 });
 const CATEGORY_PALETTE = [
   theme('#d0703f', '#392922', '#f0a77e'),
-  theme('#4a7fe0', '#212c3f', '#93b8f5'),
+  theme('#1697bd', '#183039', '#7acae9'),
   theme('#c9567a', '#38252d', '#f09ab4'),
   theme('#8a6ad8', '#2d283e', '#c2adf5'),
-  theme('#3f9a6e', '#1f312b', '#86d4ac'),
-  theme('#b8952e', '#35301f', '#e6cc7a'),
+  theme('#28a16d', '#1b322b', '#7fd2aa'),
+  theme('#a8861f', '#332e1d', '#d7bb70'),
 ];
 
 /** 화면에 보일 이름: HSKF 분류는 접두어를 떼고 보여줍니다 */

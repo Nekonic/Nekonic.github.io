@@ -42,12 +42,16 @@ const byId = new Map(items.filter((t) => t.id).map((t) => [t.id!, t]));
 const usedBy = (id?: string) => (id ? items.filter((t) => t.uses === id) : []);
 const years = [...new Set(items.map((t) => t.year))];
 const catCount = (c: string) => items.filter((t) => t.cat === c).length;
+// 프로필 아래 '진행 중' 칩: 시작한 순서대로
+const nowItems = items.filter((t) => t.until === 'now').reverse().map((t) => ({
+  ...t, nowName: t.short === 'HSKF' ? 'HSPACE Knights Frontier 3기' : t.short, since: t.date.slice(0, 7).replace('-', '.'),
+}));
 ---
 
 <BaseLayout title="About" description="About Nekonic">
   <div class="max-w-2xl mx-auto py-8">
     <div class="bg-card border border-border rounded-xl p-5 sm:p-8 shadow-sm">
-      <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-8 pb-8 border-b border-border/70">
+      <div class="flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-6 pb-6 border-b border-border/70">
         <img 
           src="https://github.com/Nekonic.png" 
           alt="Nekonic" 
@@ -59,69 +63,50 @@ const catCount = (c: string) => items.filter((t) => t.cat === c).length;
             <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
           </div>
           <p class="text-sm font-mono text-accent-soft mb-2">포너블 배우는중</p>
-          <p class="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-1 mb-3 rounded border border-border bg-primary/70 text-text-primary">
-            <span class="font-semibold text-text-strong">HSPACE</span>
-            <span class="text-text-secondary">Knights Frontier 3기</span>
-          </p>
           <p class="text-sm text-text-secondary leading-relaxed break-keep">
             클라우드 인프라, 임베디드 보안, 포너블, 알고리즘, 고양이에 관심이 많은 Nekonic 입니다.
           </p>
-        </div>
-      </div>
-
-      <!-- Details Section -->
-      <div class="space-y-4">
-        <div class="text-xs font-mono text-text-muted uppercase tracking-wider mb-2">
-          Environment & Contacts
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <a 
-            href="https://github.com/Nekonic" 
-            target="_blank" 
-            rel="noopener noreferrer" 
-            class="flex items-center gap-3 p-3 rounded-lg bg-primary/70 border border-border/80 hover:border-accent/80 hover:bg-primary transition-all text-sm group"
-          >
-            <svg class="text-text-muted group-hover:text-text-strong transition-colors" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-            <div>
-              <div class="text-xs font-mono text-text-muted">Source</div>
-              <div class="font-medium text-text-primary group-hover:text-text-strong">github.com/Nekonic</div>
-            </div>
-          </a>
-
-          <a 
-            href="mailto:kybplay1234@gmail.com" 
-            class="flex items-center gap-3 p-3 rounded-lg bg-primary/70 border border-border/80 hover:border-accent/80 hover:bg-primary transition-all text-sm group"
-          >
-            <svg class="text-text-muted group-hover:text-text-strong transition-colors" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-            <div>
-              <div class="text-xs font-mono text-text-muted">Email</div>
-              <div class="font-medium text-text-primary group-hover:text-text-strong truncate">kybplay1234@gmail.com</div>
-            </div>
-          </a>
+          <!-- 진행 중인 활동: 타임라인에서 until: 'now'인 항목 -->
+          <ul aria-label="진행 중" class="mt-3 flex flex-wrap justify-center sm:justify-start gap-1.5">
+            {nowItems.map((t) => (
+              <li class="inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-border bg-primary/60 text-xs" title={t.title}>
+                <span class="w-1.5 h-1.5 rounded-full" style={`background:${t.style.tile}`}></span>
+                <span class="font-medium text-text-strong">{t.nowName}</span>
+                <span class="font-mono text-[11px] text-text-muted tabular-nums">{t.since} ~</span>
+              </li>
+            ))}
+          </ul>
+          <div class="mt-3 flex flex-wrap justify-center sm:justify-start gap-x-4 gap-y-1 text-[13px]">
+            <a href="https://github.com/Nekonic" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-text-secondary hover:text-accent">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>github.com/Nekonic
+            </a>
+            <a href="mailto:kybplay1234@gmail.com" class="inline-flex items-center gap-1.5 text-text-secondary hover:text-accent">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>kybplay1234@gmail.com
+            </a>
+          </div>
         </div>
       </div>
 
       <!-- Timeline: GitKraken 그래프처럼 메인 줄기에 활동, 기간 활동은 브랜치로 갈라졌다가 합쳐짐. 행을 누르면 글·자료로 이동 -->
-      <div class="mt-8 pt-8 border-t border-border/70">
+      <div>
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div class="flex items-baseline gap-2">
             <h2 class="text-base font-bold text-text-strong">Timeline</h2>
             <span class="text-xs text-text-muted">{items.length} commits</span>
           </div>
-          <div id="tlTabs" role="group" aria-label="연도" class="flex flex-wrap sm:flex-nowrap max-w-full gap-1 sm:gap-0.5 p-[3px] rounded-[9px] bg-primary border border-border/60">
+          <div id="tlTabs" role="group" aria-label="연도" class="flex flex-nowrap max-w-full overflow-x-auto [scrollbar-width:none] gap-0.5 p-[3px] rounded-[9px] bg-primary border border-border/60">
             {['전체', ...years].map((y, i) => (
               <button type="button" data-year={i ? y : ''} aria-pressed={i === 0 ? 'true' : 'false'}
-                class="shrink-0 px-2.5 py-2 sm:py-1 rounded-md text-xs tabular-nums text-text-secondary hover:text-text-primary aria-pressed:bg-accent aria-pressed:text-white aria-pressed:shadow-[0_1px_6px_#3574f055]">{y}</button>
+                class="shrink-0 px-2.5 py-1.5 sm:py-1 rounded-md text-xs tabular-nums text-text-secondary hover:text-text-primary aria-pressed:bg-accent aria-pressed:text-white aria-pressed:shadow-[0_1px_6px_#3574f055]">{y}</button>
             ))}
           </div>
         </div>
-        <div id="tlCats" role="group" aria-label="분류" class="flex flex-wrap gap-1.5 mb-2 text-[11px]">
+        <div id="tlCats" role="group" aria-label="분류" class="flex flex-nowrap sm:flex-wrap overflow-x-auto [scrollbar-width:none] gap-1.5 mb-2 text-[11px]">
           {HSKF_CATEGORIES.filter((c) => catCount(c)).map((c) => (
             <button type="button" data-cat={c} aria-pressed="false" title={`${hskfLabel(c)}만 보기`}
-              class="inline-flex items-center gap-1.5 h-6 px-2 rounded-full border border-border/70 text-text-secondary hover:text-text-primary hover:border-borderHover aria-pressed:text-text-strong"
+              class="shrink-0 inline-flex items-center gap-1.5 h-8 sm:h-6 px-2.5 sm:px-2 rounded-full border border-border/70 text-text-secondary hover:text-text-primary hover:border-borderHover aria-pressed:text-text-strong aria-pressed:border-[color:var(--c)] aria-pressed:bg-[color-mix(in_srgb,var(--c)_16%,transparent)]"
               style={`--c:${categoryStyle(c).tile}`}>
-              <span class="w-2 h-2 rounded-full" style="background:var(--c)"></span>{hskfLabel(c)}<span class="tabular-nums opacity-60">{catCount(c)}</span>
+              <span class="w-2 h-2 rounded-full" style="background:var(--c)"></span>{hskfLabel(c)}<span class="tabular-nums text-text-muted">{catCount(c)}</span>
             </button>
           ))}
         </div>
@@ -144,43 +129,46 @@ const catCount = (c: string) => items.filter((t) => t.cat === c).length;
                     </li>
                   )}
                   <li data-year={t.year} data-cat={t.cat} data-row data-key={sortKey(t.date)} data-color={t.style.tile}
-                    data-id={t.id} data-until={t.until} data-branch={t.branch} data-uses={t.uses}
+                    data-id={t.id} data-short={t.short} data-result={t.result ? '' : undefined} data-until={t.until} data-branch={t.branch} data-uses={t.uses}
                     data-used={usedBy(t.id).length ? '' : undefined}
                     class="flex items-center py-[3px] transition-opacity">
                     <span class="relative shrink-0 self-stretch" style="width:var(--gw)"></span>
                     <span class="hidden sm:block w-[78px] shrink-0 pl-1 pr-2 text-[11px] leading-tight tabular-nums text-text-muted whitespace-nowrap">{t.when}</span>
-                    <div class:list={['tl-card relative flex-1 min-w-0 ml-2 sm:ml-0 px-3 py-2 rounded-[10px] transition', main && 'group hover:brightness-125 [html[data-theme=light]_&]:hover:brightness-95 focus-within:outline focus-within:outline-2 focus-within:outline-accent']}
-                      style={`background:linear-gradient(90deg,${t.style.chipBg},transparent 85%)`}>
+                    <div class:list={['tl-card relative flex-1 min-w-0 ml-2 sm:ml-0 pl-3.5 pr-3 py-2 rounded-[10px] border border-transparent [html[data-theme=light]_&]:border-border/70 transition-colors', main && 'group hover:!border-borderHover focus-within:outline focus-within:outline-2 focus-within:outline-accent']}
+                      style={`background:linear-gradient(90deg,color-mix(in srgb,${t.style.tile} 8%,transparent),transparent 75%)`}>
                       <span class="absolute left-0 top-2 bottom-2 w-[2px] rounded-full" style={`background:${t.style.tile}`}></span>
-                      {main ? (
-                        <a href={main.href} {...ext(main.external)} title={`${main.label} 열기`}
-                          class="block text-sm leading-snug text-text-primary group-hover:text-text-strong break-keep focus:outline-none after:absolute after:inset-0 after:rounded-[10px]">{t.title}</a>
-                      ) : (
-                        <span class="block text-sm leading-snug text-text-primary break-keep">{t.title}</span>
-                      )}
-                      <span class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]">
-                        <span style={`color:${t.style.chipText}`}>{t.label}</span>
-                        <span class="sm:hidden text-text-muted tabular-nums">· {t.when}</span>
-                        {main && <span class="text-text-muted group-hover:text-text-primary">· {main.label} ↗</span>}
+                      <div class="flex items-start gap-2">
+                        {main ? (
+                          <a href={main.href} {...ext(main.external)} title={`${main.label} 열기`}
+                            class="flex-1 min-w-0 text-sm font-medium leading-snug text-text-strong group-hover:text-accent break-keep focus:outline-none after:absolute after:inset-0 after:rounded-[10px]">{t.title}<span class="ml-1 text-[11px] font-normal text-text-muted group-hover:text-accent" aria-hidden="true">↗</span></a>
+                        ) : (
+                          <span class="flex-1 min-w-0 text-sm font-medium leading-snug text-text-strong break-keep">{t.title}</span>
+                        )}
+                        {t.result && <span class="hidden sm:inline-block shrink-0 mt-px px-1.5 rounded text-[11px] font-semibold leading-[18px] tabular-nums whitespace-nowrap" style={`background:${t.style.chipBg};color:${t.style.chipText}`}>{t.result}</span>}
+                      </div>
+                      <span class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-text-muted">
+                        <span class="sr-only">{t.label}</span>
+                        <span class="sm:hidden tabular-nums">{t.when}</span>
+                        {t.result && <span class="sm:hidden px-1.5 rounded font-semibold tabular-nums" style={`background:${t.style.chipBg};color:${t.style.chipText}`}>{t.result}</span>}
                         {extra.map((l) => (
-                          <a href={l.href} {...ext(l.external)} class="relative z-10 text-text-muted hover:text-accent underline-offset-2 hover:underline">· {l.label} ↗</a>
+                          <a href={l.href} {...ext(l.external)} class:list={['relative z-10 hover:text-accent underline-offset-2 hover:underline', l.label === '증빙' && 'font-medium text-text-secondary']}>{l.label} ↗</a>
                         ))}
                         {t.chip && (
-                          <span class="inline-flex items-center gap-1 ml-1 px-1.5 rounded-full border" style={`color:${t.style.chipText};border-color:${t.style.tile}88`}>
-                            {t.until === 'now' && <span class="w-1.5 h-1.5 rounded-full" style={`background:${t.style.tile};box-shadow:0 0 0 3px ${t.style.tile}33`}></span>}
+                          <span class="inline-flex items-center gap-1 px-1.5 rounded-full border" style={`color:${t.style.chipText};border-color:${t.style.tile}88`}>
+                            {t.until === 'now' && <span class="w-1.5 h-1.5 rounded-full" style={`background:${t.style.tile}`}></span>}
                             {t.chip}
                           </span>
                         )}
-                        {parent && <span class="ml-1 px-1.5 rounded" style={`background:${parent.style.chipBg};color:${parent.style.chipText}`}>{parent.short}</span>}
+                        {parent && <span class="px-1.5 rounded" style={`background:${parent.style.chipBg};color:${parent.style.chipText}`}>{parent.short}</span>}
                         {project && projectLink && (
-                          <a href={projectLink.href} {...ext(projectLink.external)} class="relative z-10 inline-flex items-center gap-1 ml-1 px-1.5 rounded hover:brightness-125 [html[data-theme=light]_&]:hover:brightness-95" style={`background:${project.style.chipBg};color:${project.style.chipText}`}>
+                          <a href={projectLink.href} {...ext(projectLink.external)} class="relative z-10 inline-flex items-center gap-1 px-1.5 rounded hover:underline underline-offset-2" style={`background:${project.style.chipBg};color:${project.style.chipText}`}>
                             <span class="w-1.5 h-1.5 rounded-full" style={`background:${project.style.tile}`}></span>{project.short} ↗
                           </a>
                         )}
-                        {t.note && <span class="text-text-muted">· {t.note}</span>}
-                        {t.tags.map((tag, k) => (
+                        {t.note && <span>{t.note}</span>}
+                        {t.tags.slice(0, 2).map((tag) => (
                           <a href={`/blog/?tag=${encodeURIComponent(tag)}`} title={`#${tag} 글 보기`}
-                            class:list={['relative z-10 font-mono text-[10.5px] text-text-muted/80 hover:text-accent hover:underline underline-offset-2', k === 0 && 'ml-1']}>#{tag}</a>
+                            class="hidden sm:inline relative z-10 font-mono text-[10.5px] hover:text-accent hover:underline underline-offset-2">#{tag}</a>
                         ))}
                       </span>
                     </div>
@@ -204,7 +192,7 @@ const catCount = (c: string) => items.filter((t) => t.cat === c).length;
   let activeYear = '', activeCat = '';
   const allLis = document.querySelectorAll<HTMLElement>('#tlList li');
   const rowEls = [...document.querySelectorAll<HTMLElement>('#tlList li[data-row]')];
-  const X0 = Number(wrap.dataset.x0), LW = Number(wrap.dataset.laneW);
+  const X0 = Number(wrap.dataset.x0), LW0 = Number(wrap.dataset.laneW);
   const R = 12;
   // 테마 색 (카드 바탕·메인 줄기): 테마가 바뀌면 다시 읽어서 다시 그림
   const cssColor = (name: string) => `rgb(${getComputedStyle(document.documentElement).getPropertyValue(name).trim()})`;
@@ -229,6 +217,7 @@ const catCount = (c: string) => items.filter((t) => t.cat === c).length;
   }
 
   function draw() {
+    const LW = innerWidth < 640 ? 10 : LW0; // 모바일은 줄 간격을 좁혀 글 칸을 넓힘
     const top = wrap.getBoundingClientRect().top;
     const h = wrap.offsetHeight;
     svg.replaceChildren();
@@ -280,7 +269,7 @@ const catCount = (c: string) => items.filter((t) => t.cat === c).length;
     });
     // 쓰는 줄 수만큼 그래프 폭을 맞춤 (줄이 날짜 칸을 덮지 않게). 폭이 바뀌면 행 위치가 그대로라 다시 그릴 필요 없음
     const lanes = Math.max(1, ...branches.map((b) => b.lane));
-    wrap.style.setProperty('--gw', `${X0 + LW * lanes + 12}px`);
+    wrap.style.setProperty('--gw', `${X0 + LW * lanes + (innerWidth < 640 ? 6 : 12)}px`);
 
     branches.forEach((b, k) => {
       const x = X0 + LW * b.lane, y0 = b.y0, y1 = b.end, c = b.color;
@@ -305,6 +294,12 @@ const catCount = (c: string) => items.filter((t) => t.cat === c).length;
         halo.append(el('path', { d: m, fill: 'none', stroke: BG, 'stroke-width': 8 }));
         lines.append(el('path', { d: m, fill: 'none', stroke: c, 'stroke-width': 3, 'stroke-linecap': 'round', opacity: op }));
       });
+      // 진행 중인 줄은 맨 위에 이름 (어느 줄이 어떤 활동인지)
+      if (b.open && b.li.dataset.short) {
+        const t = el('text', { x, y: 4, transform: `rotate(90 ${x} 4)`, 'dominant-baseline': 'central', 'font-size': 9.5, 'font-weight': 600, fill: c, stroke: BG, 'stroke-width': 3, 'paint-order': 'stroke', opacity: op });
+        t.textContent = b.li.dataset.short;
+        nodes.append(t);
+      }
       if (!b.open && !b.merges.length) nodes.append(el('circle', { cx: X0, cy: y1, r: 4.5, fill: BG, stroke: c, 'stroke-width': 2.5, opacity: op }));
     });
 
@@ -313,7 +308,9 @@ const catCount = (c: string) => items.filter((t) => t.cat === c).length;
       const parent = row.li.dataset.branch ? branches.find((b) => b.li.dataset.id === row.li.dataset.branch) : undefined;
       const x = parent ? X0 + LW * parent.lane : X0;
       const g = el('g', { opacity: dim(row.li) });
-      g.append(el('circle', { cx: x, cy: row.y, r: 7, fill: row.color, stroke: BG, 'stroke-width': 3 }), el('circle', { cx: x, cy: row.y, r: 2.4, fill: BG, opacity: 0.55 }));
+      // 기간 활동의 시작은 빈 원, 결과가 있는 활동은 큰 점, 나머지는 작은 점
+      if (row.li.dataset.until) g.append(el('circle', { cx: x, cy: row.y, r: 5.5, fill: BG, stroke: row.color, 'stroke-width': 2.5 }));
+      else g.append(el('circle', { cx: x, cy: row.y, r: row.li.hasAttribute('data-result') ? 6.5 : 5, fill: row.color, stroke: BG, 'stroke-width': 2.5 }));
       nodes.append(g);
     });
 
@@ -353,8 +350,6 @@ const catCount = (c: string) => items.filter((t) => t.cat === c).length;
     catBtns.forEach((b) => {
       const on = b.dataset.cat === activeCat;
       b.setAttribute('aria-pressed', String(on));
-      b.style.borderColor = on ? 'var(--c)' : '';
-      b.style.background = on ? 'color-mix(in srgb, var(--c) 18%, transparent)' : '';
     });
     applyFilter();
   }));
