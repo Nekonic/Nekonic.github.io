@@ -26,3 +26,5 @@ Gemfile.lock
 # 비공개 블록 PDF (빌드 전에 scripts/secret-prepare.mjs 가 만듦)
 public/_sf/
 public/_sr/
+.claude/.question-turn
+__pycache__/
